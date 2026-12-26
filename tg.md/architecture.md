@@ -35,6 +35,14 @@ The webview sends a new picture's data with the patch that adds it, and draws ex
 
 It serves [[requirements#Images]] and [[requirements#Export]]. `links/pictures` is the browser side and `links/attachments` the Node side, because the webview is bundled without Node. A picture can arrive after its patch window closed, so a change with unsaved picture data counts as a user change. The canvas's image menu calls into an Obsidian host, so it is hidden and Vaultdraw has its own picture chooser.
 
+## Formulas
+
+`links/formulas` says what a formula line may hold, `format` reads and writes it, and `webview/formula` draws it.
+
+The load message carries each formula's LaTeX beside the scene. The pictures are added to the canvas afterwards, which changes no element and so writes nothing; an export waits for them. MathJax's files are imported through one local module, and the build defines MathJax's version, without which it fails in a browser.
+
+Each formula gets its own MathJax document, so labels and `\def` do not carry over. Attribute escaping is turned on in MathJax's adaptor, which otherwise writes `href` and `style` as they are and can produce an SVG that does not parse.
+
 ## Website
 
 A single static page in `site/` explains how Vaultdraw works, and a GitHub Actions workflow publishes it to GitHub Pages on every push that changes it.

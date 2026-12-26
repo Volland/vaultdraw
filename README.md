@@ -21,6 +21,10 @@ Select a shape linked to a note or code and choose **Show as card** to read the 
 
 Paste or drop a picture, or choose **Insert picture…**. It is saved as a file in the folder Obsidian's settings name for attachments, or beside the drawing, and embedded by name. Deleting it from the drawing leaves the file.
 
+## Formulas
+
+Formulas made in Obsidian are shown and exported. **Insert formula…** takes LaTeX, previews it and saves it as Obsidian does, with no image file. To change one, delete it and insert it again.
+
 ## Negated edges
 
 In **Make typed edge…**, choose **Negate a relation…** to write `-type::`, a disagreement. The arrow turns red and dashed.
@@ -49,9 +53,9 @@ The tab only reads. A missing heading or code symbol inside an existing file is 
 From a script or CI, `tg dashboard <file> --write` creates or refreshes the same drawing. It needs Typed Graph 0.47.0 or later.
 
 ## Current limits
-- Cards, pasted pictures and converted Mermaid shapes have not yet been checked in Obsidian.
+- Cards, pasted pictures, inserted formulas and converted Mermaid shapes have not yet been checked in Obsidian.
 - Promoting an arrow that starts at code, removing an edge, and keeping a drawing inside `tg.md/` need Typed Graph 0.46.0 or later (`npm install -g @typedgraph/cli`). With an older `tg` you get the line to copy, and `tg check` fails on such a drawing. To use a build from source instead, set `vaultdraw.tgPath` to its `packages/cli/dist/tg.mjs`.
-- Formulas are kept in the file but not rendered.
+- Formulas inside note cards are not typeset, and Obsidian's LaTeX macros are not loaded.
 - VS Code save settings such as `files.insertFinalNewline` also apply to drawings.
 
 ## Develop
@@ -63,4 +67,4 @@ From a script or CI, `tg dashboard <file> --write` creates or refreshes the same
 To try it, build and run `code --extensionDevelopmentPath="$PWD"` to try it.
 
 ## Credits
-Format code adapted from [vsidian-excalidraw](https://github.com/ONEGAYI/vsidian-excalidraw) (MIT). Editor: [`@zsviczian/excalidraw`](https://www.npmjs.com/package/@zsviczian/excalidraw) (MIT). Mermaid: [`@excalidraw/mermaid-to-excalidraw`](https://www.npmjs.com/package/@excalidraw/mermaid-to-excalidraw) and [`pele`](https://github.com/obsidianmd/pele) (MIT). MIT licensed.
+Format code adapted from [vsidian-excalidraw](https://github.com/ONEGAYI/vsidian-excalidraw) (MIT). Editor: [`@zsviczian/excalidraw`](https://www.npmjs.com/package/@zsviczian/excalidraw) (MIT). Mermaid: [`@excalidraw/mermaid-to-excalidraw`](https://www.npmjs.com/package/@excalidraw/mermaid-to-excalidraw) and [`pele`](https://github.com/obsidianmd/pele) (MIT). Formulas: [MathJax](https://www.mathjax.org) (Apache-2.0). MIT licensed.

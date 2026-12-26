@@ -6,6 +6,7 @@ import { arrowEnds, badges, dashboardOf, diffRefs, label, refOf, sameEdge, type 
 import { Journal } from '../graph/journal.ts'
 import { TgCliProvider } from '../graph/provider.ts'
 import { attachmentFolder, decodeImage, imageName } from '../links/attachments.ts'
+import { latexOf, oneLine } from '../links/formulas.ts'
 import type { Image } from '../links/pictures.ts'
 import { parseLink } from '../links/links.ts'
 import { isFromWebview, type Format, type FromWebview, type ToWebview } from '../webview/protocol.ts'
@@ -132,7 +133,8 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
         const uri = link?.kind === 'note' && mimeType ? await resolveFile(link, root, document.uri.fsPath) : undefined
         if (uri) files.push({ id, mimeType: mimeType!, dataURL: `data:${mimeType};base64,${Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('base64')}` })
       }
-      post({ kind: 'load', revision, scene: drawing.scene, files, keepView })
+      const formulas = [...drawing.formulas].map(([id, latex]) => ({ id, latex }))
+      post({ kind: 'load', revision, scene: drawing.scene, files, formulas, keepView })
       await sendCards()
     } catch (error) {
       post({ kind: 'broken', reason: (error as Error).message })
@@ -252,11 +254,23 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   }
 
   // @tg: implements:: [[requirements#Images]]
+  // @tg: implements:: [[requirements#Formulas]]
   async function saveImages(images: readonly Image[]) {
-    const known = readDrawing(document.getText()).attachments
-    const saved: { id: string; target: string }[] = []
+    const { attachments, formulas } = readDrawing(document.getText())
+    const saved: ({ id: string; target: string } | { id: string; latex: string })[] = []
     for (const image of images) {
-      if (known.has(image.id)) continue
+      if (attachments.has(image.id) || formulas.has(image.id)) continue
+      // A formula is kept as its LaTeX, never as a file.
+      const source = latexOf(image.dataURL)
+      if (source !== undefined) {
+        const latex = /^[\w-]{1,64}$/.test(image.id) ? oneLine(source) : undefined
+        if (latex) {
+          saved.push({ id: image.id, latex })
+          continue
+        }
+        // A formula pasted from elsewhere may not fit on one line. Keep its picture rather than lose it.
+        void vscode.window.showWarningMessage('Vaultdraw cannot keep that formula on one line, so it is saved as a picture.')
+      }
       const bytes = /^[\w-]{1,64}$/.test(image.id) ? decodeImage(image.dataURL, image.mimeType) : undefined
       if (!bytes) {
         void vscode.window.showWarningMessage(`Vaultdraw cannot keep a picture of type ${image.mimeType}.`)

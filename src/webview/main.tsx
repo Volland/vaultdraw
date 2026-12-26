@@ -12,6 +12,8 @@ import { cardable } from '../links/links.ts'
 import { newImages } from '../links/pictures.ts'
 import { Card } from './card.tsx'
 import { MermaidPanel } from './mermaid.tsx'
+import { formulaFile } from './formula.ts'
+import { FormulaPanel } from './formula-panel.tsx'
 import { toPng, toSvg } from './export.ts'
 import { PICTURES, pictureShapes } from './insert.ts'
 import './main.css'
@@ -29,6 +31,9 @@ const embeds = (link: string) => cardable(link)
 function App() {
   const [cards, setCards] = useState<Record<string, Content>>({})
   const [mermaid, setMermaid] = useState(false)
+  const [formula, setFormula] = useState(false)
+  // The pictures of the drawing's formulas, drawn after each load.
+  const formulas = useRef<Promise<Awaited<ReturnType<typeof formulaFile>>[]>>(Promise.resolve([]))
   const [doc, setDoc] = useState<Load>()
   const [broken, setBroken] = useState<string>()
   const [graph, setGraph] = useState<{ available: boolean; badges: Badge[]; notice?: string }>({ available: false, badges: [] })
@@ -128,7 +133,8 @@ function App() {
     try {
       const app = api.current
       if (!app) throw new Error('The drawing is still loading.')
-      const svg = await toSvg(app.getSceneElements(), app.getAppState(), app.getFiles(), shown.current)
+      const drawn = Object.fromEntries((await formulas.current).map(file => [file.id, file]))
+      const svg = await toSvg(app.getSceneElements(), app.getAppState(), { ...app.getFiles(), ...drawn }, shown.current)
       post({ kind: 'exported', format, data: format === 'svg' ? svg : await toPng(svg) })
     } catch (error) {
       post({ kind: 'exported', format, error: (error as Error).message })
@@ -152,6 +158,7 @@ function App() {
         // A dashboard is not fitted again when the reload keeps the view.
         if (data.keepView) s.fitted = data.revision
         setBroken(undefined)
+        formulas.current = Promise.all(data.formulas.map(({ id, latex }) => formulaFile(id, latex)))
         setDoc(data)
       } else if (data.kind === 'setLink') change(data.id, () => ({ link: data.link }))
       else if (data.kind === 'setRef') change(data.id, element => {
@@ -197,6 +204,12 @@ function App() {
       window.removeEventListener('drop', touch, true)
     }
   }, [])
+
+  // Adding a picture changes no element, so it writes nothing.
+  useEffect(() => {
+    const loading = formulas.current
+    void loading.then(files => { if (formulas.current === loading && files.length) api.current?.addFiles(files as any) })
+  }, [doc])
 
   if (broken) return <p className="notice">This drawing is open read-only: {broken}. Use “Open as Markdown” to see the text.</p>
   if (!doc) return <p className="notice">Loading…</p>
@@ -253,9 +266,11 @@ function App() {
       return element && <span key={badge.id + badge.kind} className={'badge ' + badge.kind} style={at(element)} title={badge.message}>!</span>
     })}
     {mermaid && <MermaidPanel insert={insert} close={() => setMermaid(false)} />}
+    {formula && <FormulaPanel insert={insert} close={() => setFormula(false)} />}
     <div className="actions">
       {graph.notice && <span className="status">{graph.notice}</span>}
       <label className="pick">Insert picture…<input type="file" multiple accept={PICTURES} onChange={event => void insertPictures(event.target)} /></label>
+      <button onClick={() => setFormula(true)}>Insert formula…</button>
       {graph.available && dashboardOf(elements) && <button onClick={() => { flush(); post({ kind: 'refreshDashboard' }) }}>Refresh dashboard</button>}
       {selected && selected.type !== 'arrow' && <button onClick={() => post({ kind: 'linkShape', id: selected.id })}>Link shape…</button>}
       {selected && ['rectangle', 'ellipse', 'diamond'].includes(selected.type) && cardable(selected.link) &&

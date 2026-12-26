@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 — 2026-12-26
+
+- Formulas made in Obsidian are shown and exported, and **Insert formula…** adds new ones.
+
 ## 0.4.0 — 2026-12-26
 
 - Pictures: paste or drop them, or choose **Insert picture…**; they are saved as files and embedded as Obsidian does it. Mermaid diagrams that convert to a picture can now be inserted.

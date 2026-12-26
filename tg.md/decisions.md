@@ -304,3 +304,27 @@ A copy in Typed Graph and a shared fixture.
 A third package to publish.
 
 </option>
+
+## Formulas are drawn by MathJax in the webview
+
+The webview turns each formula line into an SVG picture with MathJax, loaded only when a drawing first needs it.
+
+It serves [[requirements#Formulas]]. The rendered SVG carries its LaTeX in an attribute, so the editor can tell a formula from a picture and write the line instead of a file, also after a paste from another drawing. Excalidraw rewrites SVG it takes in, so the attribute is looked for anywhere in the root tag.
+
+<option id="webview-mathjax" outcome="chosen">
+
+Works on the canvas and in exports with no new messages for drawing. Adds about 1.8 MB to the webview.
+
+</option>
+
+<option id="host-mathjax" outcome="rejected">
+
+Keeps the webview small, but the live preview would need a round trip.
+
+</option>
+
+<option id="katex" outcome="rejected">
+
+Smaller, but it produces HTML and fonts, which the canvas cannot take as a picture.
+
+</option>

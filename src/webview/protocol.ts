@@ -10,7 +10,7 @@ export type Card = { title: string; parts?: Part[]; code?: string; missing?: str
 export type Format = 'png' | 'svg'
 
 export type ToWebview =
-  | { kind: 'load'; revision: number; scene: Scene; files: { id: string; dataURL: string; mimeType: string }[]; keepView?: boolean }
+  | { kind: 'load'; revision: number; scene: Scene; files: { id: string; dataURL: string; mimeType: string }[]; formulas: { id: string; latex: string }[]; keepView?: boolean }
   | { kind: 'cards'; cards: Record<string, Card> }
   | { kind: 'broken'; reason: string }
   | { kind: 'graph'; available: boolean; badges: Badge[]; notice?: string }

@@ -81,6 +81,14 @@ A picture pasted, dropped or inserted SHALL be saved as a file and embedded in t
 
 PNG, JPEG, GIF, SVG and WebP are kept. An existing file is never overwritten, and undo leaves the picture file in place.
 
+## Formulas
+
+A formula SHALL be shown, exported and insertable as Obsidian Excalidraw stores it: an image element and a `$$latex$$` line.
+
+- depends_on:: [[requirements#Safe editing]] {strength: hard}
+
+No image file is written for a formula, except that one pasted from elsewhere whose LaTeX does not fit on one line is kept as a picture rather than lost. Opening a drawing that has one writes nothing. LaTeX containing `$$` or an unescaped `%` is refused, because a formula is written on one line. LaTeX that cannot be rendered shows as its source in red. A formula is not edited in place, and formulas inside cards are not typeset.
+
 ## Export
 
 A drawing SHALL be exportable to PNG and SVG with the content of its cards as they appear on screen.

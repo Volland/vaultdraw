@@ -173,12 +173,21 @@ function readMarkdownDrawing(source: string, allowBlankLines: boolean) {
     const wikilink = /^!?\[\[([^\]\r\n]+)\]\]/.exec(record.value)
     if (wikilink) attachments.set(id, wikilink[1])
   }
+  // A formula may run over several lines, as Obsidian reads it.
+  const formulas = new Map<string, string>()
+  const embedded = sections['Embedded Files']
+  if (embedded) {
+    for (const [, id, latex] of source.slice(embedded.from, embedded.to).matchAll(/^([\w-]+):[ \t]*\$\$([\s\S]*?)\$\$[ \t]*\r?$/gm)) {
+      formulas.set(id!, latex!.replace(/\r\n/g, '\n').trim())
+    }
+  }
   const [from, to] = block.indices![2]!
   return {
     scene: { ...stored, elements },
     stored,
     sections,
     attachments,
+    formulas,
     payload: { from, to, kind },
     drawingStart: block.index,
     eol: source.includes('\r\n') ? '\r\n' : '\n',
@@ -218,7 +227,7 @@ export function isExportableDrawing(source: string, filePath?: string, detectedK
 export type DrawingPatch = {
   elements: { id: string; fields: Partial<Element> }[]
   order?: string[]
-  attachments?: { id: string; target: string }[]
+  attachments?: ({ id: string; target: string } | { id: string; latex: string })[]
 }
 export type DrawingEdit = Span & { text: string }
 
@@ -287,7 +296,7 @@ export function writeDrawing(source: string, patch: DrawingPatch): DrawingEdit[]
   }
   if (patch.attachments?.length) {
     const from = attachmentSection?.to ?? dataEnd
-    const records = patch.attachments.map(({ id, target }) => `${id}: [[${target}]]${eol}${eol}`).join('')
+    const records = patch.attachments.map(a => `${a.id}: ${'latex' in a ? `$$${a.latex}$$` : `[[${a.target}]]`}${eol}${eol}`).join('')
     insertions.set(from, (insertions.get(from) ?? '') + (attachmentSection ? '' : `## Embedded Files${eol}`) + records)
   }
   for (const [from, text] of insertions) {

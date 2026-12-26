@@ -136,7 +136,27 @@ exports.run = async () => {
   await wait(1000)
   assert.ok(dashboard.getText().includes(`${fileId}: [[${name}]]`), 'redo did not bring the picture back')
 
-  // Export needs the real webview: a card and a picture in both formats.
+  // A formula is kept as its LaTeX; no file is written for it.
+  const formulaId = 'd'.repeat(40)
+  const files = () => fs.readdirSync(vscode.Uri.joinPath(project, 'tg.md').fsPath).sort()
+  const filesBefore = files()
+  const sent = '<svg xmlns="http://www.w3.org/2000/svg" data-latex="x%5E2" width="20" height="20"/>'
+  await dashboardEditor.send({ kind: 'patch', patch: { elements: [{ id: 'formula1', fields: {
+    type: 'image', fileId: formulaId, x: 200, y: -200, width: 40, height: 40, angle: 0, status: 'saved', scale: [1, 1], strokeColor: 'transparent',
+    backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 1, strokeStyle: 'solid', roughness: 0, opacity: 100, groupIds: [],
+    frameId: null, roundness: null, seed: 2, version: 1, versionNonce: 2, isDeleted: false, boundElements: [], updated: 2, link: null, locked: false,
+  } }] }, images: [{ id: formulaId, mimeType: 'image/svg+xml', dataURL: 'data:image/svg+xml;base64,' + Buffer.from(sent).toString('base64') }] })
+  const line = `${formulaId}: $$x^2$$`
+  assert.ok(dashboard.getText().includes(line), 'the formula line was not written')
+  assert.deepEqual(files(), filesBefore, 'a file was written for a formula')
+  await history('undo')
+  await wait(1000)
+  assert.ok(!dashboard.getText().includes(line) && !dashboard.getText().includes('formula1'), 'undo left the formula')
+  await history('redo')
+  await wait(1000)
+  assert.ok(dashboard.getText().includes(line), 'redo did not bring the formula back')
+
+  // Export needs the real webview: a card, a picture and a formula in both formats.
   await dashboardEditor.send({ kind: 'card', id: moved })
   await dashboardEditor.send({ kind: 'save' })
   await wait(2000)
@@ -148,8 +168,14 @@ exports.run = async () => {
     for (let i = 0; i < 100 && !fs.existsSync(out.fsPath); i++) await wait(100)
     assert.ok(fs.existsSync(out.fsPath), `no ${format} was exported`)
     const bytes = fs.readFileSync(out.fsPath)
-    if (format === 'svg') assert.match(bytes.toString(), /<foreignObject[\s\S]*class="card"[\s\S]*<\/foreignObject>/)
-    else assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
+    if (format === 'svg') {
+      assert.match(bytes.toString(), /<foreignObject[\s\S]*class="card"[\s\S]*<\/foreignObject>/)
+      // Drawn by the webview from the line in the file, so MathJax works under its content policy.
+      const drawn = [...bytes.toString().matchAll(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/g)].map(m => Buffer.from(m[1], 'base64').toString())
+      const formula = drawn.find(svg => svg.includes('data-latex="x%5E2"'))
+      assert.ok(formula, 'the export has no formula')
+      assert.match(formula, /<path/, 'the formula was not typeset')
+    } else assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
     if (process.env.VAULTDRAW_KEEP) fs.copyFileSync(out.fsPath, `${process.env.VAULTDRAW_KEEP}/out.${format}`)
   }
   if (process.env.VAULTDRAW_KEEP) {
