@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-26
+
+- **Make typed edge** no longer fails with "Cannot read properties of null" on an ontology with relations that take any type.
+- Drawings inside `tg.md/` or `lat.md/` find the project root, so code links open and code arrows can be promoted.
+- When a promoted arrow is deleted, the default choice now keeps the edge in your source.
+
 ## 0.1.0 — 2026-12-26
 
 First release.

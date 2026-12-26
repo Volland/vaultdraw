@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { TgCliProvider, type Run } from '../src/graph/provider.ts'
+import { allowedRelations } from '../src/graph/model.ts'
 import { sameTarget } from '../src/links/links.ts'
 
 // VAULTDRAW_TG points the tests at another tg, such as a build of the Typed Graph repository.
@@ -30,7 +31,8 @@ test('locate, types, preview, write and read back an edge with the real tg', { s
   const [from] = await find('[[dec#Short tokens]]'), [to] = await find('[[dec#Other one]]')
   assert.ok(from && to)
   assert.deepEqual(await tg.types(from.id), ['Section', 'Decision'])
-  assert.ok((await tg.edgeTypes()).some(edge => edge.type === 'motivated_by'))
+  const offered = allowedRelations(await tg.edgeTypes(), ['Section', 'Decision'], ['Section', 'Decision'])
+  assert.ok(offered.includes('motivated_by') && offered.includes('cites'), offered.join())
 
   const before = readFileSync(join(root, 'tg.md/dec.md'), 'utf8')
   const preview = await tg.link(from.id, 'motivated_by', to.id)

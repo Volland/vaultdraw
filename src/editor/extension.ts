@@ -157,8 +157,9 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
     const written = (await project.graph.edges()).some(edge => edge.type === ref.type && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target))
     if (!written) return
     const remove = 'Remove the edge too'
+    // The first button is the default, so Enter leaves the source alone.
     const answer = await vscode.window.showWarningMessage(`The arrow "${ref.type}" is gone from the drawing.`,
-      { modal: true, detail: `${ref.source} → ${ref.target}\nThe edge is still written in the source.` }, remove)
+      { modal: true, detail: `${ref.source} → ${ref.target}\nThe edge is still written in the source.` }, 'Keep the edge', remove)
     if (answer === remove && await changeEdge('unlink', ref, project, true)) journal.record(before, after, 'remove', ref)
   }
 

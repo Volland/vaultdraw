@@ -4,14 +4,9 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { NullProvider, TgCliProvider, type Run } from '../graph/provider.ts'
+import { tgRoot } from '../links/root.ts'
 
-/** The nearest folder above the drawing that holds a Typed Graph docs folder. */
-export function tgRoot(file: string): string | undefined {
-  for (let dir = dirname(file); ; dir = dirname(dir)) {
-    if (['tg.md', 'lat.md', '.tg'].some(name => existsSync(join(dir, name)))) return dir
-    if (dir === dirname(dir)) return
-  }
-}
+export { tgRoot }
 
 export const linkRoot = (uri: vscode.Uri) =>
   tgRoot(uri.fsPath) ?? vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath ?? dirname(uri.fsPath)

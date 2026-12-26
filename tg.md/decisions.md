@@ -117,7 +117,7 @@ Typed Graph gains `tg unlink`, which removes a typed edge from a doc section or 
 
 - motivated_by:: [[decisions#tg link writes code comments]]
 
-Deleting a promoted arrow asks whether to remove the edge too, and defaults to removing only the drawing. Moving an arrow previews the removal and the addition together.
+Deleting a promoted arrow asks whether to remove the edge too, and defaults to removing only the drawing, so "Keep the edge" is the first button and Enter leaves the source alone. Moving an arrow previews the removal and the addition together.
 
 <option id="add-unlink" outcome="chosen">
 
@@ -154,6 +154,8 @@ Undo only the drawing and offer to remove the edge.
 ## Negated edges and relation lists in phase 1
 
 Negated edges stay out of phase 1. A project with no ontology is offered the relations it already uses, then free text.
+
+With an ontology, the offered relations are those whose ends fit both shapes. `tg` reports an end that takes any type as `null`, not as a type name.
 
 Typed Graph has not settled how a negated edge is written.
 

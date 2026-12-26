@@ -7,7 +7,8 @@ export type Shape = {
 export type EdgeRef = { source: string; type: string; target: string }
 export type Edge = EdgeRef
 export type Finding = { source?: string; target?: string; file?: string; link?: string; message: string }
-export type EdgeType = { type: string; from: string[]; to: string[] }
+/** `null` is how `tg` says that an end takes any type. */
+export type EdgeType = { type: string; from: string[] | null; to: string[] | null }
 export type Badge = { id: string; kind: 'finding' | 'missing-edge' | 'moved'; message: string }
 
 export const refOf = (element: Shape): EdgeRef | undefined => {
@@ -38,7 +39,7 @@ export function arrowEnds(elements: readonly Shape[], arrowId: string) {
 }
 
 export function allowedRelations(edgeTypes: readonly EdgeType[], from: string[], to: string[]): string[] {
-  const fits = (allowed: string[], have: string[]) => allowed.includes('any') || have.some(type => allowed.includes(type))
+  const fits = (allowed: string[] | null, have: string[]) => !allowed || allowed.includes('any') || have.some(type => allowed.includes(type))
   return edgeTypes.filter(edge => fits(edge.from, from) && fits(edge.to, to)).map(edge => edge.type)
 }
 

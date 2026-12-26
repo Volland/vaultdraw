@@ -56,7 +56,9 @@ test('offers only relations that fit both ends', () => {
   const edgeTypes = [
     { type: 'implements', from: ['CodeSymbol'], to: ['Requirement'] },
     { type: 'motivated_by', from: ['Decision'], to: ['Decision', 'Concept'] },
-    { type: 'cites', from: ['any'], to: ['any'] },
+    // tg writes `null` for an end that takes any type.
+    { type: 'cites', from: null, to: null },
+    { type: 'defines', from: ['Concept'], to: null },
   ]
   assert.deepEqual(allowedRelations(edgeTypes, ['Decision'], ['Decision']), ['motivated_by', 'cites'])
   assert.deepEqual(allowedRelations(edgeTypes, ['CodeSymbol'], ['Requirement']), ['implements', 'cites'])
