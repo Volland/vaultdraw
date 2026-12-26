@@ -129,6 +129,10 @@
 <p>Run <b>Vaultdraw: Export as PNG</b> or <b>Export as SVG</b> to share the whole drawing, with the content of its cards. Some desktop vector editors cannot show cards in SVG; use PNG there.</p>
 <figure><img src="export.webp" alt="An exported drawing: linked decision boxes with a red dashed arrow labelled -contradicts, a card showing a TypeScript method, and a bar chart picture" loading="lazy"><figcaption>One export: a negated edge, a card with code and a picture.</figcaption></figure>
 
+<h3 id="formulas">12. Formulas</h3>
+<p>Formulas made in Obsidian are shown and exported. Choose <b>Insert formula…</b>, type LaTeX, check the preview and insert it. The drawing keeps the LaTeX, as Obsidian does, and no image file is written. To change a formula, delete it and insert it again.</p>
+<figure class="dialog"><img src="formula.webp" alt="The formula panel with LaTeX for an integral in a text box and the typeset integral below it" loading="lazy"><figcaption>The preview before a formula is inserted.</figcaption></figure>
+
 <h2>Start</h2>
 <pre><code>code --install-extension pavlyshyn.vaultdraw
 npm install -g @typedgraph/cli    # optional: typed edges and drift</code></pre>
@@ -136,9 +140,9 @@ npm install -g @typedgraph/cli    # optional: typed edges and drift</code></pre>
 
 <h2>What it does not do yet</h2>
 <ul>
-  <li>Cards, pasted pictures and converted Mermaid shapes have not yet been checked in Obsidian.</li>
+  <li>Cards, pasted pictures, inserted formulas and converted Mermaid shapes have not yet been checked in Obsidian.</li>
   <li>A card is not scrolled in an export: it shows from the top.</li>
-  <li>Formulas are kept in the file but not rendered.</li>
+  <li>Formulas inside note cards are not typeset, and Obsidian's LaTeX macros are not loaded.</li>
   <li>Without <code>tg</code>, a missing heading or method inside an existing file goes unnoticed.</li>
   <li>The tab lists only files named <code>*.excalidraw.md</code>.</li>
 </ul>
