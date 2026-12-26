@@ -110,5 +110,33 @@ exports.run = async () => {
   const listen = await api.readCards(['[[src/server.ts#App#listen]]'], root.fsPath, uri.fsPath)
   assert.equal(Object.values(listen)[0].code, '  listen() {}')
   assert.ok(gone.missing)
+  // A picture is written beside the drawing and embedded by name.
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpVpQAAAABJRU5ErkJggg=='
+  const fileId = 'c'.repeat(40)
+  await dashboardEditor.send({ kind: 'patch', patch: { elements: [{ id: 'picture1', fields: {
+    type: 'image', fileId, x: 0, y: -200, width: 80, height: 80, angle: 0, status: 'saved', scale: [1, 1], strokeColor: 'transparent',
+    backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 1, strokeStyle: 'solid', roughness: 0, opacity: 100, groupIds: [],
+    frameId: null, roundness: null, seed: 1, version: 1, versionNonce: 1, isDeleted: false, boundElements: [], updated: 1, link: null, locked: false,
+  } }] }, images: [{ id: fileId, mimeType: 'image/png', dataURL: 'data:image/png;base64,' + png }] })
+  const name = dashboard.getText().match(/c{40}: \[\[(.+?)\]\]/)?.[1]
+  assert.ok(name, 'the picture is not listed under Embedded Files')
+  assert.equal(fs.readFileSync(vscode.Uri.joinPath(project, 'tg.md', name).fsPath).toString('base64'), png)
+
+  // Export needs the real webview: a card and a picture in both formats.
+  await dashboardEditor.send({ kind: 'card', id: moved })
+  await dashboardEditor.send({ kind: 'save' })
+  await wait(2000)
+  await vscode.commands.executeCommand('vscode.openWith', board, 'vaultdraw.drawing')
+  await wait(1000)
+  for (const [command, format] of [['vaultdraw.exportSvg', 'svg'], ['vaultdraw.exportPng', 'png']]) {
+    const out = vscode.Uri.joinPath(root, 'out.' + format)
+    await vscode.commands.executeCommand(command, out)
+    for (let i = 0; i < 100 && !fs.existsSync(out.fsPath); i++) await wait(100)
+    assert.ok(fs.existsSync(out.fsPath), `no ${format} was exported`)
+    const bytes = fs.readFileSync(out.fsPath)
+    if (format === 'svg') assert.match(bytes.toString(), /<foreignObject[\s\S]*class="card"[\s\S]*<\/foreignObject>/)
+    else assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
+    if (process.env.VAULTDRAW_KEEP) fs.copyFileSync(out.fsPath, `${process.env.VAULTDRAW_KEEP}/out.${format}`)
+  }
   console.log('VAULTDRAW EXTENSION TEST PASSED')
 }

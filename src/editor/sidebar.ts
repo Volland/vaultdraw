@@ -1,6 +1,7 @@
 import * as vscode from 'vscode'
 import { basename, dirname, relative } from 'node:path'
 import { issues, pointsAt, summarize, type Summary } from '../sidebar/model.ts'
+import { label } from '../graph/model.ts'
 import { parseLink } from '../links/links.ts'
 import { TgCliProvider } from '../graph/provider.ts'
 import { graphFor, linkRoot, tgRoot } from './project.ts'
@@ -97,7 +98,7 @@ async function listLinks(): Promise<Node[]> {
     description: link, iconPath: new vscode.ThemeIcon(parseLink(link)?.kind === 'code' ? 'symbol-method' : 'link'), contextValue: 'link',
     command: { command: 'vaultdraw.openLink', title: 'Open link', arguments: [link, root, uri.fsPath] },
   }))
-  const edges = summary.edges.map(({ id, ref }) => shape(uri, id, ref.type, { description: `${ref.source} → ${ref.target}`, iconPath: new vscode.ThemeIcon('arrow-right') }))
+  const edges = summary.edges.map(({ id, ref }) => shape(uri, id, label(ref), { description: `${ref.source} → ${ref.target}`, iconPath: new vscode.ThemeIcon('arrow-right') }))
   return [
     ...(links.length ? [item('Links', { children: links })] : []),
     ...(edges.length ? [item('Typed edges', { children: edges })] : []),

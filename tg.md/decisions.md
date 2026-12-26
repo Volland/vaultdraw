@@ -159,7 +159,7 @@ Negated edges stay out of phase 1. A project with no ontology is offered the rel
 
 With an ontology, the offered relations are those whose ends fit both shapes. `tg` reports an end that takes any type as `null`, not as a type name.
 
-Typed Graph has not settled how a negated edge is written.
+Phase 1 shipped before Vaultdraw used the `--negative` flag that `tg` 0.46.0 has.
 
 ## Use the Excalidraw fork Obsidian uses
 
@@ -224,5 +224,83 @@ Call the MIT converter directly and render with `pele`, which has no dependencie
 <option id="fake-host" outcome="rejected">
 
 Register as an Obsidian host. It means implementing the plugin's whole contract and changes zoom, fonts and keys with it.
+
+</option>
+
+## Negated edges carry a sign
+
+The arrow's edge reference holds `negative: true`, and `tg link --negative` writes the line, so no new relation names are needed.
+
+- supersedes:: [[decisions#Negated edges and relation lists in phase 1]] {reason: "negated edges are in; the relation lists are unchanged"}
+
+It serves [[requirements#Negated edges]].
+
+<option id="sign" outcome="chosen">
+
+A sign on the reference, matching the graph's own.
+
+</option>
+
+<option id="own-names" outcome="rejected">
+
+A relation per disagreement, which invents names the ontology forbids.
+
+</option>
+
+## Pictures are vault files
+
+A pasted picture is written to the attachment folder and listed under `## Embedded Files`, because that is what Obsidian reads.
+
+- motivated_by:: [[constraints#Obsidian rewrites drawings when it saves]]
+
+It serves [[requirements#Images]]. The folder is the one `.obsidian/app.json` names, else the drawing's. Obsidian has not yet opened a picture added here.
+
+<option id="vault-file" outcome="chosen">
+
+A file and an embed line.
+
+</option>
+
+<option id="inline-data" outcome="rejected">
+
+Data in the drawing JSON, which grows the file and is not what Obsidian expects.
+
+</option>
+
+## Export overlays card HTML
+
+The canvas export draws shapes and pictures, and each card is laid over it as HTML inside `foreignObject`.
+
+It serves [[requirements#Export]]. The webview renders, because only it can.
+
+<option id="overlay" outcome="chosen">
+
+Looks like the screen.
+
+</option>
+
+<option id="cards-as-text" outcome="rejected">
+
+Plain canvas text opens everywhere but loses headings, tables and diagrams.
+
+</option>
+
+## Dashboards also run from tg
+
+`tg dashboard` holds a copy of the dashboard and drawing code, checked against a fixture both repositories draw.
+
+- motivated_by:: [[decisions#Dashboards are refreshable drawings in phase 2]]
+
+Vaultdraw keeps its own refresh, which must work on unsaved drawings with undo. A change to `graph/dashboard` or `format` that affects output means updating `test/fixtures/dashboard-result.json` in both.
+
+<option id="copy" outcome="chosen">
+
+A copy in Typed Graph and a shared fixture.
+
+</option>
+
+<option id="package" outcome="rejected">
+
+A third package to publish.
 
 </option>

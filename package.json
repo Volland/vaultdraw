@@ -80,6 +80,16 @@
         "command": "vaultdraw.refreshDashboard",
         "title": "Refresh Dashboard",
         "category": "Vaultdraw"
+      },
+      {
+        "command": "vaultdraw.exportPng",
+        "title": "Export as PNG",
+        "category": "Vaultdraw"
+      },
+      {
+        "command": "vaultdraw.exportSvg",
+        "title": "Export as SVG",
+        "category": "Vaultdraw"
       }
     ],
     "configuration": {

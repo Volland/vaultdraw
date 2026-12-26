@@ -29,6 +29,12 @@ It serves [[requirements#Living dashboards]]. Generated shapes carry the node or
 
 It serves [[requirements#Cards]]. Arrow ends move with the card's sides, because a drawing does not re-route them when it loads. A note is cut at its Mermaid blocks, which the webview draws as images. Note HTML comes from VS Code's Markdown renderer and is reduced to plain formatting tags before it is shown.
 
+## Pictures and export
+
+The webview sends a new picture's data with the patch that adds it, and draws exports; the editor writes both kinds of file.
+
+It serves [[requirements#Images]] and [[requirements#Export]]. `links/pictures` is the browser side and `links/attachments` the Node side, because the webview is bundled without Node. A picture can arrive after its patch window closed, so a change with unsaved picture data counts as a user change.
+
 ## Website
 
 A single static page in `site/` explains how Vaultdraw works, and a GitHub Actions workflow publishes it to GitHub Pages on every push that changes it.

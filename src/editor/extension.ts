@@ -1,12 +1,14 @@
 import * as vscode from 'vscode'
 import { randomUUID } from 'node:crypto'
-import { extname } from 'node:path'
+import { basename, extname } from 'node:path'
 import { isDrawing, newDrawing, readDrawing, writeDrawing, type DrawingPatch } from '../format/format.ts'
-import { arrowEnds, badges, dashboardOf, diffRefs, edgeRefs, refOf, type EdgeRef } from '../graph/model.ts'
+import { arrowEnds, badges, dashboardOf, diffRefs, label, refOf, sameEdge, type EdgeRef } from '../graph/model.ts'
 import { Journal } from '../graph/journal.ts'
 import { TgCliProvider } from '../graph/provider.ts'
-import { parseLink, sameTarget } from '../links/links.ts'
-import { isFromWebview, type FromWebview, type ToWebview } from '../webview/protocol.ts'
+import { attachmentFolder, decodeImage, imageName } from '../links/attachments.ts'
+import type { Image } from '../links/pictures.ts'
+import { parseLink } from '../links/links.ts'
+import { isFromWebview, type Format, type FromWebview, type ToWebview } from '../webview/protocol.ts'
 import { graphFor, linkRoot } from './project.ts'
 import { openLink, pickLink, resolveFile } from './links.ts'
 import { changeEdge, nodeId, pickRelation, type Project } from './graph.ts'
@@ -19,7 +21,7 @@ import { readCards } from './cards.ts'
 const VIEW = 'vaultdraw.drawing'
 // Lets the extension test confirm that the webview's script ran, and send what the webview would.
 const ready = new Set<string>()
-type Open = { reveal(id: string): void; send(message: Record<string, unknown>): Promise<void> }
+type Open = { reveal(id: string): void; send(message: Record<string, unknown>): Promise<void>; export(format: Format, to?: vscode.Uri): Promise<void> }
 const editors = new Map<string, Open>()
 const IMAGES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp' }
 
@@ -59,6 +61,12 @@ export function activate(context: vscode.ExtensionContext) {
       if (current) return current.send({ kind: 'refreshDashboard' })
       void vscode.window.showInformationMessage('Open a dashboard drawing first.')
     }),
+    ...(['png', 'svg'] as const).map(format => vscode.commands.registerCommand(`vaultdraw.export${format === 'png' ? 'Png' : 'Svg'}`, (to?: vscode.Uri) => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input as { uri?: vscode.Uri } | undefined
+      const current = input?.uri && editors.get(input.uri.fsPath)
+      if (current) return current.export(format, to)
+      void vscode.window.showInformationMessage('Open a drawing first.')
+    })),
     vscode.commands.registerCommand('vaultdraw.reveal', async (uri: vscode.Uri, id: string) => {
       await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
       // A freshly opened editor takes the shape once it has loaded.
@@ -96,6 +104,8 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   let wanted: string | undefined
   let queue = Promise.resolve()
   let graphTimer: NodeJS.Timeout | undefined
+  // Where an export in progress goes; unset, the user is asked.
+  let exportTo: vscode.Uri | undefined
 
   const post = (message: ToWebview) => { if (!disposed) void panel.webview.postMessage(message) }
   const enqueue = (task: () => Promise<unknown>) => {
@@ -181,25 +191,25 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   /** A promoted arrow was deleted or returned to ink: offer to remove its edge as well. */
   async function removedRef(ref: EdgeRef, before: string, after: string) {
     if (!project) return
-    const written = (await project.graph.edges()).some(edge => edge.type === ref.type && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target))
+    const written = (await project.graph.edges()).some(edge => sameEdge(ref, edge))
     if (!written) return
     const remove = 'Remove the edge too'
     // The first button is the default, so Enter leaves the source alone.
-    const answer = await vscode.window.showWarningMessage(`The arrow "${ref.type}" is gone from the drawing.`,
+    const answer = await vscode.window.showWarningMessage(`The arrow "${label(ref)}" is gone from the drawing.`,
       { modal: true, detail: `${ref.source} → ${ref.target}\nThe edge is still written in the source.` }, 'Keep the edge', remove)
     if (answer === remove && await changeEdge('unlink', ref, project, true)) journal.record(before, after, 'remove', ref)
   }
 
-  async function promote(id: string, type?: string) {
+  async function promote(id: string, known?: Pick<EdgeRef, 'type' | 'negative'>) {
     if (!project) return
     const ends = arrowEnds(scene().elements, id)
     if (!ends) return void vscode.window.showInformationMessage('Link both shapes the arrow joins first.')
     const from = await nodeId(ends.source, project)
     const to = await nodeId(ends.target, project)
     if (!from || !to) return void vscode.window.showWarningMessage(`Typed Graph does not know ${from ? ends.target : ends.source}.`)
-    const relation = type ?? await pickRelation(ends.source, ends.target, from, to, project)
+    const relation = known ?? await pickRelation(ends.source, ends.target, from, to, project)
     if (!relation) return
-    const ref = { source: ends.source, type: relation, target: ends.target }
+    const ref: EdgeRef = { source: ends.source, type: relation.type, target: ends.target, ...(relation.negative ? { negative: true } : {}) }
     if (!await changeEdge('link', ref, project, true)) return
     promoting = ref
     post({ kind: 'setRef', id, ref })
@@ -214,15 +224,15 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
     const moved = !ends || ends.source !== ref.source || ends.target !== ref.target
     const update = moved ? 'Update the edge to match the arrow' : 'Write the edge again'
     const ink = 'Return the arrow to plain ink'
-    const choice = await vscode.window.showQuickPick([...(ends ? [update] : []), ink], { title: `${ref.source} ${ref.type} ${ref.target}` })
+    const choice = await vscode.window.showQuickPick([...(ends ? [update] : []), ink], { title: `${ref.source} ${label(ref)} ${ref.target}` })
     if (choice === ink) post({ kind: 'setRef', id, ref: null })
     else if (choice && !moved) { if (await changeEdge('link', ref, project, true)) scheduleGraph() }
     else if (choice) {
       // The old edge goes first; if it cannot be removed, the user is told and the new one is still offered.
-      const stillThere = (await project.graph.edges()).some(edge => edge.type === ref.type && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target))
+      const stillThere = (await project.graph.edges()).some(edge => sameEdge(ref, edge))
       if (stillThere) await changeEdge('unlink', ref, project, true)
       replacing = ref
-      await promote(id, ref.type)
+      await promote(id, ref)
     }
   }
 
@@ -241,6 +251,39 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
     vscode.window.setStatusBarMessage(patch.elements.length ? 'Vaultdraw: dashboard refreshed' : 'Vaultdraw: dashboard is up to date', 4000)
   }
 
+  // @tg: implements:: [[requirements#Images]]
+  async function saveImages(images: readonly Image[]) {
+    const known = readDrawing(document.getText()).attachments
+    const saved: { id: string; target: string }[] = []
+    for (const image of images) {
+      if (known.has(image.id)) continue
+      const bytes = /^[\w-]{1,64}$/.test(image.id) ? decodeImage(image.dataURL, image.mimeType) : undefined
+      if (!bytes) {
+        void vscode.window.showWarningMessage(`Vaultdraw cannot keep a picture of type ${image.mimeType}.`)
+        continue
+      }
+      const folder = vscode.Uri.file(attachmentFolder(document.uri.fsPath))
+      await vscode.workspace.fs.createDirectory(folder)
+      const name = imageName(image.id, image.mimeType, new Date())
+      const uri = vscode.Uri.joinPath(folder, name)
+      // Never write over a file that is already there.
+      if (!await vscode.workspace.fs.stat(uri).then(() => true, () => false)) await vscode.workspace.fs.writeFile(uri, bytes)
+      saved.push({ id: image.id, target: name })
+    }
+    return saved
+  }
+
+  async function saveExport(format: Format, data?: string, error?: string) {
+    if (!data) throw new Error(`Export failed: ${error}`)
+    const uri = exportTo ?? await vscode.window.showSaveDialog({
+      defaultUri: vscode.Uri.file(document.uri.fsPath.replace(/(\.excalidraw)?\.md$/, '') + '.' + format), filters: { [format.toUpperCase()]: [format] },
+    })
+    exportTo = undefined
+    if (!uri) return
+    await vscode.workspace.fs.writeFile(uri, format === 'svg' ? new TextEncoder().encode(data) : Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'))
+    vscode.window.setStatusBarMessage(`Vaultdraw: exported ${basename(uri.fsPath)}`, 4000)
+  }
+
   async function receive(message: FromWebview) {
     switch (message.kind) {
       case 'ready':
@@ -250,7 +293,12 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
         if (wanted) post({ kind: 'reveal', id: wanted })
         scheduleGraph()
         break
-      case 'patch': if (message.revision === revision) { await applyPatch(message.patch); scheduleGraph() } break
+      case 'patch':
+        if (message.revision !== revision) break
+        // The pictures are on disk before the drawing names them.
+        await applyPatch({ ...message.patch, attachments: await saveImages(message.images ?? []) })
+        scheduleGraph()
+        break
       case 'open': await openLink(message.link, root, document.uri.fsPath); break
       case 'linkShape': {
         const link = await pickLink(root)
@@ -265,6 +313,7 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
         await load(true)
         scheduleGraph()
         break
+      case 'exported': await saveExport(message.format, message.data, message.error); break
       case 'save': await document.save(); break
       case 'undo': case 'redo': if (panel.active) await vscode.commands.executeCommand(message.kind); break
     }
@@ -292,6 +341,15 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   ]
   editors.set(document.uri.fsPath, {
     reveal: id => { if (loaded) post({ kind: 'reveal', id }); else wanted = id },
+    // @tg: implements:: [[requirements#Export]]
+    export: async (format, to) => {
+      exportTo = to
+      enqueue(async () => {
+        await sendCards()
+        post({ kind: 'export', format })
+      })
+      await queue
+    },
     send: message => { enqueue(() => receive({ revision, ...message } as unknown as FromWebview)); return queue },
   })
   panel.onDidDispose(() => {

@@ -5,11 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createSceneDiff } from '../format/scene.ts'
 import type { Element } from '../format/format.ts'
-import { arrowEnds, dashboardOf, refOf, type Badge } from '../graph/model.ts'
+import { arrowEnds, dashboardOf, label, refOf, type Badge } from '../graph/model.ts'
+import { NEGATIVE } from '../graph/style.ts'
 import { VERSION, type Card as Content, type FromWebview, type ToWebview } from './protocol.ts'
 import { cardable } from '../links/links.ts'
+import { newImages } from '../links/pictures.ts'
 import { Card } from './card.tsx'
 import { MermaidPanel } from './mermaid.tsx'
+import { toPng, toSvg } from './export.ts'
 import './main.css'
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
@@ -31,7 +34,8 @@ function App() {
   const [view, setView] = useState<View>({ scrollX: 0, scrollY: 0, zoom: 1, selected: [] })
   const [, redraw] = useState(0)
   const api = useRef<ExcalidrawImperativeAPI | null>(null)
-  const state = useRef({ revision: 0, baseline: [] as Element[], diff: createSceneDiff([]), touched: false, timer: 0, pressed: false, fitted: -1 })
+  const shown = useRef<Record<string, Content>>({})
+  const state = useRef({ revision: 0, baseline: [] as Element[], diff: createSceneDiff([]), touched: false, timer: 0, pressed: false, fitted: -1, saved: new Set<string>() })
 
   // Excalidraw mutates elements in place, so every comparison works on copies.
   const capture = (): Element[] => JSON.parse(JSON.stringify(api.current?.getSceneElementsIncludingDeleted() ?? []))
@@ -45,7 +49,9 @@ function App() {
     const patch = s.diff(s.baseline, next)
     s.baseline = next
     s.touched = false
-    if (patch.elements.length || patch.order) post({ kind: 'patch', revision: s.revision, patch })
+    const images = newImages(next, api.current.getFiles() as any, s.saved)
+    for (const image of images) s.saved.add(image.id)
+    if (patch.elements.length || patch.order || images.length) post({ kind: 'patch', revision: s.revision, patch, ...(images.length ? { images } : {}) })
   }
 
   function schedule() {
@@ -75,7 +81,7 @@ function App() {
   }
 
   // New shapes go to the middle of what is on screen, or below the drawing if that would cover something, as one edit.
-  function insert(shapes: any[]) {
+  function insert(shapes: any[], files: any[] = []) {
     const app = api.current?.getAppState() as any
     if (!api.current || !app || !shapes.length) return
     const xs = shapes.flatMap(e => [e.x, e.x + e.width]), ys = shapes.flatMap(e => [e.y, e.y + e.height])
@@ -89,6 +95,7 @@ function App() {
     const placed = shapes.map(e => ({ ...e, x: e.x + dx, y: e.y + dy }))
     flush()
     touch()
+    if (files.length) api.current.addFiles(files)
     api.current.updateScene({
       elements: [...api.current.getSceneElementsIncludingDeleted(), ...placed] as any,
       appState: { selectedElementIds: Object.fromEntries(placed.map(e => [e.id, true])) } as any,
@@ -109,6 +116,17 @@ function App() {
     api.current!.updateScene({ appState: { selectedElementIds: { [id]: true } } as any, captureUpdate: CaptureUpdateAction.NEVER })
   }
 
+  async function exportAs(format: 'png' | 'svg') {
+    try {
+      const app = api.current
+      if (!app) throw new Error('The drawing is still loading.')
+      const svg = await toSvg(app.getSceneElements(), app.getAppState(), app.getFiles(), shown.current)
+      post({ kind: 'exported', format, data: format === 'svg' ? svg : await toPng(svg) })
+    } catch (error) {
+      post({ kind: 'exported', format, error: (error as Error).message })
+    }
+  }
+
   useEffect(() => {
     const message = (event: MessageEvent<ToWebview>) => {
       const data = event.data
@@ -116,19 +134,23 @@ function App() {
       if (data.kind === 'broken') setBroken(data.reason)
       else if (data.kind === 'graph') setGraph(data)
       else if (data.kind === 'reveal') reveal(data.id)
-      else if (data.kind === 'cards') setCards(data.cards)
+      else if (data.kind === 'cards') setCards(shown.current = data.cards)
+      else if (data.kind === 'export') void exportAs(data.format)
       else if (data.kind === 'load') {
         const s = state.current
         clearTimeout(s.timer)
-        Object.assign(s, { revision: data.revision, touched: false, diff: createSceneDiff(data.scene.elements.map(e => e.id)), baseline: [] })
+        Object.assign(s, { revision: data.revision, touched: false, diff: createSceneDiff(data.scene.elements.map(e => e.id)), baseline: [],
+          saved: new Set(data.scene.elements.flatMap(e => e.fileId ? [e.fileId] : [])) })
         // A dashboard is not fitted again when the reload keeps the view.
         if (data.keepView) s.fitted = data.revision
         setBroken(undefined)
         setDoc(data)
       } else if (data.kind === 'setLink') change(data.id, () => ({ link: data.link }))
       else if (data.kind === 'setRef') change(data.id, element => {
-        const { vaultdraw: _old, ...rest } = element.customData ?? {}
-        return { customData: data.ref ? { ...rest, vaultdraw: { v: 1, edge: data.ref } } : rest }
+        const { vaultdraw: old, ...rest } = element.customData ?? {}
+        // A negated edge is red and dashed; an arrow that stops being one gets its plain look back.
+        const look = data.ref?.negative ? NEGATIVE : old?.edge?.negative ? { strokeColor: '#1e1e1e', strokeStyle: 'solid' } : {}
+        return { ...look, customData: data.ref ? { ...rest, vaultdraw: { v: 1, edge: data.ref } } : rest }
       })
     }
     const down = () => { state.current.pressed = true; touch() }
@@ -155,6 +177,7 @@ function App() {
     window.addEventListener('pointercancel', up, true)
     window.addEventListener('keydown', key, true)
     window.addEventListener('paste', touch, true)
+    window.addEventListener('drop', touch, true)
     post({ kind: 'ready' })
     return () => {
       window.removeEventListener('message', message)
@@ -163,6 +186,7 @@ function App() {
       window.removeEventListener('pointercancel', up, true)
       window.removeEventListener('keydown', key, true)
       window.removeEventListener('paste', touch, true)
+      window.removeEventListener('drop', touch, true)
     }
   }, [])
 
@@ -192,6 +216,8 @@ function App() {
       onChange={(_: unknown, app: any) => {
         const next = { scrollX: app.scrollX, scrollY: app.scrollY, zoom: app.zoom.value, selected: Object.keys(app.selectedElementIds) }
         setView(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
+        // A picture can arrive well after the click or paste that asked for it, once the last patch has gone.
+        if (!state.current.touched && api.current && newImages(api.current.getSceneElements() as any, api.current.getFiles() as any, state.current.saved).length) state.current.touched = true
         if (state.current.touched) schedule()
         // The canvas's Mermaid dialog needs an Obsidian host to supply its converter, so ours opens instead.
         if (app.openDialog?.name === 'ttd') {
@@ -212,7 +238,7 @@ function App() {
         if (element.link) post({ kind: 'open', link: element.link })
       }}
       aiEnabled={false}
-      UIOptions={{ tools: { image: false }, canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false, clearCanvas: false } }}
+      UIOptions={{ tools: { image: true }, canvasActions: { loadScene: false, saveToActiveFile: false, saveAsImage: false, export: false, toggleTheme: false, clearCanvas: false } }}
     />
     {graph.badges.map(badge => {
       const element = byId.get(badge.id)
@@ -230,7 +256,7 @@ function App() {
       {selected?.link && <button onClick={() => post({ kind: 'open', link: selected.link })}>Open link</button>}
       {graph.available && selected && !refOf(selected) && arrowEnds(elements, selected.id) &&
         <button onClick={() => { flush(); post({ kind: 'promote', id: selected.id }) }}>Make typed edge…</button>}
-      {selected && refOf(selected) && <span className="status">{refOf(selected)!.type}</span>}
+      {selected && refOf(selected) && <span className="status">{label(refOf(selected)!)}</span>}
       {broke && <button onClick={() => post({ kind: 'repair', id: selected.id })}>Fix edge…</button>}
     </div>
   </div>
