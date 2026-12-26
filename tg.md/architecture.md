@@ -23,6 +23,12 @@ A dashboard is an ordinary drawing whose title element holds the query and the i
 
 It serves [[requirements#Living dashboards]]. Generated shapes carry the node or relation they stand for in `customData`, which is what refresh matches on. The seen ids are how a deleted shape stays deleted. Refresh goes through the same edit path as hand changes, so one undo takes it back, and it runs only on request.
 
+## Cards
+
+`graph/cards` switches a shape between box and card as one patch; `editor/cards` reads what each link holds and the webview draws it.
+
+It serves [[requirements#Cards]]. Arrow ends move with the card's sides, because a drawing does not re-route them when it loads. A note is cut at its Mermaid blocks, which the webview draws as images. Note HTML comes from VS Code's Markdown renderer and is reduced to plain formatting tags before it is shown.
+
 ## Website
 
 A single static page in `site/` explains how Vaultdraw works, and a GitHub Actions workflow publishes it to GitHub Pages on every push that changes it.

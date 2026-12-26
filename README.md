@@ -9,6 +9,14 @@ Edit Obsidian Excalidraw drawings in VS Code and connect them to [Typed Graph](h
 - Select a shape and choose **Link shape…** to point it at a note, heading or code symbol.
 - In a project with a `tg.md/` or `lat.md/` folder: draw an arrow between two linked shapes, select it, and choose **Make typed edge…**. Badges show drift and broken links.
 
+## Cards
+
+Select a shape linked to a note or code and choose **Show as card** to read the section or symbol inside it; **Show as box** turns it back. The drawing stores only the link, as an Obsidian embed. Click the middle of a card to scroll it. Cards are larger than boxes, so you may need to move neighbours apart, and their content is not part of an image export.
+
+## Mermaid
+
+**Mermaid to Excalidraw** in the toolbar's extra tools opens a panel that turns Mermaid text into ordinary shapes. Diagram types that only convert to a picture are refused. A Mermaid block inside a note card is drawn as a diagram.
+
 ## The Vaultdraw tab
 
 The tab in the activity bar has four lists:
@@ -40,4 +48,4 @@ The tab only reads. A missing heading or code symbol inside an existing file is 
 To try it, build and run `code --extensionDevelopmentPath="$PWD"` to try it.
 
 ## Credits
-Format code adapted from [vsidian-excalidraw](https://github.com/ONEGAYI/vsidian-excalidraw) (MIT). Editor: [`@zsviczian/excalidraw`](https://www.npmjs.com/package/@zsviczian/excalidraw) (MIT). MIT licensed.
+Format code adapted from [vsidian-excalidraw](https://github.com/ONEGAYI/vsidian-excalidraw) (MIT). Editor: [`@zsviczian/excalidraw`](https://www.npmjs.com/package/@zsviczian/excalidraw) (MIT). Mermaid: [`@excalidraw/mermaid-to-excalidraw`](https://www.npmjs.com/package/@excalidraw/mermaid-to-excalidraw) and [`pele`](https://github.com/obsidianmd/pele) (MIT). MIT licensed.

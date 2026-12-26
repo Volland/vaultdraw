@@ -13,6 +13,8 @@ import { changeEdge, nodeId, pickRelation, type Project } from './graph.ts'
 import { registerSidebar } from './sidebar.ts'
 import { createDashboard, queryGraph, type DashboardRequest } from './dashboard.ts'
 import { refreshPatch } from '../graph/dashboard.ts'
+import { toBox, toCard } from '../graph/cards.ts'
+import { readCards } from './cards.ts'
 
 const VIEW = 'vaultdraw.drawing'
 // Lets the extension test confirm that the webview's script ran, and send what the webview would.
@@ -65,7 +67,7 @@ export function activate(context: vscode.ExtensionContext) {
     }),
   )
   registerSidebar(context)
-  return context.extensionMode === vscode.ExtensionMode.Test ? { ready, editors } : { ready }
+  return context.extensionMode === vscode.ExtensionMode.Test ? { ready, editors, readCards } : { ready }
 }
 
 async function open(context: vscode.ExtensionContext, document: vscode.TextDocument, panel: vscode.WebviewPanel) {
@@ -102,7 +104,13 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   }
   const scene = () => readDrawing(document.getText()).scene
 
-  async function load() {
+  async function sendCards() {
+    let links: string[] = []
+    try { links = scene().elements.flatMap(e => e.type === 'embeddable' && !e.isDeleted && e.link ? [e.link] : []) } catch { return }
+    if (links.length) post({ kind: 'cards', cards: await readCards(links, root, document.uri.fsPath) })
+  }
+
+  async function load(keepView = false) {
     revision++
     try {
       if (!isDrawing(document.getText())) throw new Error('it is not an Excalidraw drawing')
@@ -114,13 +122,16 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
         const uri = link?.kind === 'note' && mimeType ? await resolveFile(link, root, document.uri.fsPath) : undefined
         if (uri) files.push({ id, mimeType: mimeType!, dataURL: `data:${mimeType};base64,${Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('base64')}` })
       }
-      post({ kind: 'load', revision, scene: drawing.scene, files })
+      post({ kind: 'load', revision, scene: drawing.scene, files, keepView })
+      await sendCards()
     } catch (error) {
       post({ kind: 'broken', reason: (error as Error).message })
     }
   }
 
   async function refreshGraph() {
+    // Whatever changes the findings can change what a card shows.
+    await sendCards()
     const found = await graphFor(document.uri.fsPath)
     notice = found.notice
     project = found.graph instanceof TgCliProvider ? { graph: found.graph, root: found.root!, drawing: document.uri.fsPath } : undefined
@@ -249,6 +260,11 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
       case 'promote': await promote(message.id); break
       case 'repair': await repair(message.id); break
       case 'refreshDashboard': await refreshDashboard(); break
+      case 'card': case 'box':
+        await applyPatch((message.kind === 'card' ? toCard : toBox)(scene().elements, message.id))
+        await load(true)
+        scheduleGraph()
+        break
       case 'save': await document.save(); break
       case 'undo': case 'redo': if (panel.active) await vscode.commands.executeCommand(message.kind); break
     }
@@ -263,7 +279,7 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
       const replay = event.reason ? journal.replay(text, next) : []
       text = next
       // Show the new state at once; graph writes follow in order.
-      void load()
+      void load(true)
       scheduleGraph()
       for (const { op, ref } of replay) enqueue(async () => {
         if (project) await changeEdge(op === 'add' ? 'link' : 'unlink', ref, project, false)

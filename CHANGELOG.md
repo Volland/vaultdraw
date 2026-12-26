@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Mermaid: convert Mermaid text into shapes, and draw Mermaid blocks in note cards.
+- Cards: show a linked note section or code symbol inside a shape, stored as an Obsidian embed.
+
 ## 0.2.0 — 2026-12-26
 
 - Dashboards: draw the result of a graph query and refresh it in place.

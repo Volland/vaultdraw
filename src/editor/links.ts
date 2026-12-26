@@ -25,6 +25,17 @@ async function symbolsOf(uri: vscode.Uri): Promise<vscode.DocumentSymbol[]> {
   return await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', uri) ?? []
 }
 
+export async function findSymbol(document: vscode.TextDocument, path: string[]) {
+  let level = await symbolsOf(document.uri), hit: vscode.DocumentSymbol | undefined
+  for (const name of path) {
+    hit = level.find(symbol => symbol.name === name || symbol.name.startsWith(name + '('))
+    level = hit?.children ?? []
+  }
+  // Without a language server, look for the last name as a word.
+  const word = new RegExp(`\\b${path.at(-1)!.replace(/\W/g, '\\$&')}\\b`)
+  return { hit, line: hit?.selectionRange.start.line ?? document.getText().split('\n').findIndex(l => word.test(l)) }
+}
+
 // @tg: implements:: [[requirements#Shape links]]
 export async function openLink(text: string, root: string, from: string): Promise<void> {
   const link = parseLink(text)
@@ -38,14 +49,7 @@ export async function openLink(text: string, root: string, from: string): Promis
   if (link.kind === 'note') {
     line = link.heading.length ? findHeadingLine(document.getText(), link.heading) : 0
   } else if (link.symbol.length) {
-    let level = await symbolsOf(uri), hit: vscode.DocumentSymbol | undefined
-    for (const name of link.symbol) {
-      hit = level.find(symbol => symbol.name === name || symbol.name.startsWith(name + '('))
-      level = hit?.children ?? []
-    }
-    // Without a language server, look for the last name as a word.
-    const word = new RegExp(`\\b${link.symbol.at(-1)!.replace(/\W/g, '\\$&')}\\b`)
-    line = hit?.selectionRange.start.line ?? document.getText().split('\n').findIndex(l => word.test(l))
+    line = (await findSymbol(document, link.symbol)).line
   } else line = 0
   if (line === undefined || line < 0) void vscode.window.showWarningMessage(`${basename(uri.fsPath)} has no ${text}`)
   const position = new vscode.Position(Math.max(line ?? 0, 0), 0)

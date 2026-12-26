@@ -43,3 +43,59 @@ export function findHeadingLine(source: string, heading: string[]): number | und
     if (title && lower(title) === lower(heading[wanted] ?? '') && ++wanted === heading.length) return index
   }
 }
+
+/** A heading with everything under it, up to the next heading of its level; the whole note for no heading. */
+export function sectionText(source: string, heading: string[]): string | undefined {
+  const lines = source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, '').split(/\r?\n/)
+  if (!heading.length) return lines.join('\n').trim()
+  const start = findHeadingLine(lines.join('\n'), heading)
+  if (start === undefined) return
+  const level = /^#+/.exec(lines[start]!)![0].length
+  let end = start + 1, fence = ''
+  for (; end < lines.length; end++) {
+    const mark = /^ {0,3}(`{3,}|~{3,})/.exec(lines[end]!)?.[1]
+    if (mark) {
+      if (!fence) fence = mark
+      else if (mark.startsWith(fence)) fence = ''
+    } else if (!fence && new RegExp(`^#{1,${level}}\\s`).test(lines[end]!)) break
+  }
+  return lines.slice(start, end).join('\n').trim()
+}
+
+/** Whether a link names something a card can show. */
+export const cardable = (link: unknown): link is string => {
+  const parsed = typeof link === 'string' ? parseLink(link) : undefined
+  return parsed?.kind === 'note' || parsed?.kind === 'code'
+}
+
+export type Block = { markdown: string } | { mermaid: string }
+
+/** A note cut at its Mermaid blocks, which are drawn as diagrams and not as Markdown. */
+export function splitMermaid(source: string): Block[] {
+  const out: Block[] = []
+  let text: string[] = [], diagram: string[] | undefined, fence = ''
+  const flush = () => {
+    const markdown = text.join('\n').trim()
+    if (markdown) out.push({ markdown })
+    text = []
+  }
+  for (const line of source.split(/\r?\n/)) {
+    const [, mark = '', info = ''] = /^ {0,3}(`{3,}|~{3,})\s*(.*?)\s*$/.exec(line) ?? []
+    const closes = fence && mark.startsWith(fence) && !info
+    if (diagram) {
+      if (!closes) { diagram.push(line); continue }
+      out.push({ mermaid: diagram.join('\n') })
+      diagram = undefined, fence = ''
+      continue
+    }
+    if (closes) fence = ''
+    else if (!fence && mark) {
+      fence = mark
+      if (info === 'mermaid') { flush(); diagram = []; continue }
+    }
+    text.push(line)
+  }
+  if (diagram) out.push({ mermaid: diagram.join('\n') })
+  flush()
+  return out
+}

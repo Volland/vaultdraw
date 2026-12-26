@@ -6,7 +6,10 @@ import { createRoot } from 'react-dom/client'
 import { createSceneDiff } from '../format/scene.ts'
 import type { Element } from '../format/format.ts'
 import { arrowEnds, dashboardOf, refOf, type Badge } from '../graph/model.ts'
-import { VERSION, type FromWebview, type ToWebview } from './protocol.ts'
+import { VERSION, type Card as Content, type FromWebview, type ToWebview } from './protocol.ts'
+import { cardable } from '../links/links.ts'
+import { Card } from './card.tsx'
+import { MermaidPanel } from './mermaid.tsx'
 import './main.css'
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
@@ -16,7 +19,12 @@ const post = (message: FromWebview) => bridge.postMessage({ ...message, v: VERSI
 type Load = Extract<ToWebview, { kind: 'load' }>
 type View = { scrollX: number; scrollY: number; zoom: number; selected: string[] }
 
+// Only notes and code are drawn; a web page stays a plain placeholder.
+const embeds = (link: string) => cardable(link)
+
 function App() {
+  const [cards, setCards] = useState<Record<string, Content>>({})
+  const [mermaid, setMermaid] = useState(false)
   const [doc, setDoc] = useState<Load>()
   const [broken, setBroken] = useState<string>()
   const [graph, setGraph] = useState<{ available: boolean; badges: Badge[]; notice?: string }>({ available: false, badges: [] })
@@ -66,6 +74,30 @@ function App() {
     flush()
   }
 
+  // New shapes go to the middle of what is on screen, or below the drawing if that would cover something, as one edit.
+  function insert(shapes: any[]) {
+    const app = api.current?.getAppState() as any
+    if (!api.current || !app || !shapes.length) return
+    const xs = shapes.flatMap(e => [e.x, e.x + e.width]), ys = shapes.flatMap(e => [e.y, e.y + e.height])
+    const dx = app.width / 2 / app.zoom.value - app.scrollX - (Math.min(...xs) + Math.max(...xs)) / 2
+    let dy = app.height / 2 / app.zoom.value - app.scrollY - (Math.min(...ys) + Math.max(...ys)) / 2
+    // Cards are drawn above the canvas, so anything put under one could not be seen.
+    const there: any[] = [...api.current.getSceneElements()]
+    const covers = there.some(e => e.x < Math.max(...xs) + dx && e.x + e.width > Math.min(...xs) + dx &&
+      e.y < Math.max(...ys) + dy && e.y + e.height > Math.min(...ys) + dy)
+    if (covers) dy = Math.max(...there.map(e => e.y + e.height)) + 80 - Math.min(...ys)
+    const placed = shapes.map(e => ({ ...e, x: e.x + dx, y: e.y + dy }))
+    flush()
+    touch()
+    api.current.updateScene({
+      elements: [...api.current.getSceneElementsIncludingDeleted(), ...placed] as any,
+      appState: { selectedElementIds: Object.fromEntries(placed.map(e => [e.id, true])) } as any,
+      captureUpdate: CaptureUpdateAction.NEVER,
+    })
+    flush()
+    if (covers) api.current.setViewport({ target: placed as any, fit: 'scale-down' })
+  }
+
   // Selects and scrolls to a shape; the canvas may still be mounting. Only the view changes, so nothing is written.
   function reveal(id: string, tries = 20) {
     const element = api.current?.getSceneElements().find((e: any) => e.id === id)
@@ -84,10 +116,13 @@ function App() {
       if (data.kind === 'broken') setBroken(data.reason)
       else if (data.kind === 'graph') setGraph(data)
       else if (data.kind === 'reveal') reveal(data.id)
+      else if (data.kind === 'cards') setCards(data.cards)
       else if (data.kind === 'load') {
         const s = state.current
         clearTimeout(s.timer)
         Object.assign(s, { revision: data.revision, touched: false, diff: createSceneDiff(data.scene.elements.map(e => e.id)), baseline: [] })
+        // A dashboard is not fitted again when the reload keeps the view.
+        if (data.keepView) s.fitted = data.revision
         setBroken(undefined)
         setDoc(data)
       } else if (data.kind === 'setLink') change(data.id, () => ({ link: data.link }))
@@ -99,6 +134,8 @@ function App() {
     const down = () => { state.current.pressed = true; touch() }
     const up = () => { state.current.pressed = false }
     const key = (event: KeyboardEvent) => {
+      // The Mermaid panel's text box keeps its own undo.
+      if ((event.target as HTMLElement).closest?.('.mermaid-panel')) return
       const name = event.key.toLowerCase()
       const editingText = (api.current?.getAppState() as any)?.editingTextElement
       if (!(event.ctrlKey || event.metaKey) || event.altKey || !['s', 'z', 'y'].includes(name) || (editingText && name !== 's')) {
@@ -145,14 +182,22 @@ function App() {
       onExcalidrawAPI={(value: ExcalidrawImperativeAPI | null) => { api.current = value; redraw(n => n + 1) }}
       initialData={{
         elements: doc.scene.elements as any,
-        appState: { viewBackgroundColor: (doc.scene.appState?.viewBackgroundColor as string) ?? '#ffffff' },
+        appState: {
+          viewBackgroundColor: (doc.scene.appState?.viewBackgroundColor as string) ?? '#ffffff',
+          ...(doc.keepView ? { scrollX: view.scrollX, scrollY: view.scrollY, zoom: { value: view.zoom as any } } : {}),
+        },
         files: Object.fromEntries(doc.files.map(file => [file.id, { ...file, created: 0 }])) as any,
-        scrollToContent: true,
+        scrollToContent: !doc.keepView,
       }}
       onChange={(_: unknown, app: any) => {
         const next = { scrollX: app.scrollX, scrollY: app.scrollY, zoom: app.zoom.value, selected: Object.keys(app.selectedElementIds) }
         setView(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
         if (state.current.touched) schedule()
+        // The canvas's Mermaid dialog needs an Obsidian host to supply its converter, so ours opens instead.
+        if (app.openDialog?.name === 'ttd') {
+          api.current?.updateScene({ appState: { openDialog: null } as any, captureUpdate: CaptureUpdateAction.NEVER })
+          setMermaid(true)
+        }
         // A dashboard opens whole, once per load. Only the view changes, so nothing is written.
         const shapes = api.current?.getSceneElements()
         if (state.current.fitted !== doc.revision && !app.isLoading && app.width && shapes?.length && dashboardOf(shapes)) {
@@ -160,20 +205,28 @@ function App() {
           window.setTimeout(() => api.current?.setViewport({ target: shapes, fit: 'scale-down', offsets: { top: 120, bottom: 110 } }), 100)
         }
       }}
+      validateEmbeddable={embeds}
+      renderEmbeddable={(element: any) => <Card card={cards[element.link]} />}
       onLinkOpen={(element: any, event: Event) => {
         event.preventDefault()
         if (element.link) post({ kind: 'open', link: element.link })
       }}
+      aiEnabled={false}
       UIOptions={{ tools: { image: false }, canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false, clearCanvas: false } }}
     />
     {graph.badges.map(badge => {
       const element = byId.get(badge.id)
       return element && <span key={badge.id + badge.kind} className={'badge ' + badge.kind} style={at(element)} title={badge.message}>!</span>
     })}
+    {mermaid && <MermaidPanel insert={insert} close={() => setMermaid(false)} />}
     <div className="actions">
       {graph.notice && <span className="status">{graph.notice}</span>}
       {graph.available && dashboardOf(elements) && <button onClick={() => { flush(); post({ kind: 'refreshDashboard' }) }}>Refresh dashboard</button>}
       {selected && selected.type !== 'arrow' && <button onClick={() => post({ kind: 'linkShape', id: selected.id })}>Link shape…</button>}
+      {selected && ['rectangle', 'ellipse', 'diamond'].includes(selected.type) && cardable(selected.link) &&
+        <button onClick={() => { flush(); post({ kind: 'card', id: selected.id }) }}>Show as card</button>}
+      {selected?.type === 'embeddable' && cardable(selected.link) &&
+        <button onClick={() => { flush(); post({ kind: 'box', id: selected.id }) }}>Show as box</button>}
       {selected?.link && <button onClick={() => post({ kind: 'open', link: selected.link })}>Open link</button>}
       {graph.available && selected && !refOf(selected) && arrowEnds(elements, selected.id) &&
         <button onClick={() => { flush(); post({ kind: 'promote', id: selected.id }) }}>Make typed edge…</button>}

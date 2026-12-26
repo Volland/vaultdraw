@@ -188,3 +188,41 @@ Parsing and patching `.excalidraw.md` comes from vsidian-excalidraw (MIT), with 
 - motivated_by:: [[constraints#Obsidian rewrites drawings when it saves]]
 
 It imports nothing from Vsidian and writes back only what changed.
+
+## Cards are Obsidian embeds
+
+A card is an `embeddable` element holding only a wiki link, so the file stays one the Obsidian plugin reads, and the content is never stale.
+
+- motivated_by:: [[constraints#Obsidian rewrites drawings when it saves]]
+
+It serves [[requirements#Cards]]. Vaultdraw renders the content itself, because the plugin's renderer is AGPL and tied to Obsidian. What switching to a box must restore is kept in `customData`. Obsidian has not yet opened a card made here, so how it shows one, above all a code link, is unverified.
+
+<option id="live-card" outcome="chosen">
+
+Read the section or symbol when the drawing is shown.
+
+</option>
+
+<option id="text-copy" outcome="rejected">
+
+Copy the first paragraph into the box. It goes stale.
+
+</option>
+
+## Mermaid without posing as Obsidian
+
+The converter is called from Vaultdraw's own panel, and cards draw diagrams with `pele`, because the canvas fork gets Mermaid only from an Obsidian host.
+
+It serves [[requirements#Mermaid diagrams]]. The canvas menu item still opens it. A diagram in a card is shown as an image, so its SVG cannot run anything.
+
+<option id="own-panel" outcome="chosen">
+
+Call the MIT converter directly and render with `pele`, which has no dependencies.
+
+</option>
+
+<option id="fake-host" outcome="rejected">
+
+Register as an Obsidian host. It means implementing the plugin's whole contract and changes zoom, fonts and keys with it.
+
+</option>

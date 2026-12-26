@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseLink, sameTarget, findHeadingLine } from '../src/links/links.ts'
+import { parseLink, sameTarget, findHeadingLine, splitMermaid } from '../src/links/links.ts'
 
 // @tg: verifies:: [[requirements#Shape links]] {level: unit}
 test('parses note, heading, code and web links', () => {
@@ -28,4 +28,16 @@ test('matches a short link against a full tg id', () => {
 test('finds a heading line, ignoring code fences', () => {
   assert.equal(findHeadingLine('# A\n```\n## B\n```\n## B\n', ['B']), 4)
   assert.equal(findHeadingLine('# A\n', ['Z']), undefined)
+})
+
+// @tg: verifies:: [[requirements#Mermaid diagrams]] {level: unit}
+test('splits a note into Markdown and Mermaid blocks', () => {
+  const note = '# T\n\n```mermaid\nflowchart LR\n  a --> b\n```\n\nAfter.\n\n```ts\nx\n```\n'
+  assert.deepEqual(splitMermaid(note), [
+    { markdown: '# T' }, { mermaid: 'flowchart LR\n  a --> b' }, { markdown: 'After.\n\n```ts\nx\n```' },
+  ])
+  // A mermaid fence quoted inside another block is only text.
+  const quoted = '````md\n```mermaid\na\n```\n````'
+  assert.deepEqual(splitMermaid(quoted), [{ markdown: quoted }])
+  assert.deepEqual(splitMermaid('~~~ mermaid\npie\n~~~'), [{ mermaid: 'pie' }])
 })

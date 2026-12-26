@@ -95,5 +95,20 @@ exports.run = async () => {
   await wait(500)
   await dashboardEditor.send({ kind: 'save' })
   assert.equal(boxes().length, 3)
+
+  // A box becomes a card holding only its link, in one undo step.
+  const target = boxes().find(e => e.id === moved)
+  const beforeCard = dashboard.getText()
+  await dashboardEditor.send({ kind: 'card', id: moved })
+  assert.equal(elements().find(e => e.id === moved).type, 'embeddable')
+  await vscode.commands.executeCommand('undo')
+  await wait(500)
+  assert.equal(dashboard.getText(), beforeCard, 'one undo did not take the card back')
+  const cards = await api.readCards([target.link, '[[tg.md/dec#Nope]]'], project.fsPath, board.fsPath)
+  const [section, gone] = Object.values(cards)
+  assert.match(section.parts?.[0]?.html ?? '', /<h2/, 'a note card has no rendered section')
+  const listen = await api.readCards(['[[src/server.ts#App#listen]]'], root.fsPath, uri.fsPath)
+  assert.equal(Object.values(listen)[0].code, '  listen() {}')
+  assert.ok(gone.missing)
   console.log('VAULTDRAW EXTENSION TEST PASSED')
 }

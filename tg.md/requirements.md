@@ -48,3 +48,19 @@ A drawing SHALL be generated from a graph query and refreshed in place, keeping 
 - depends_on:: [[requirements#Shape links]] {strength: hard}
 
 Refresh adds what is new, draws what vanished as dashed, and leaves out what the user deleted. Deleting a generated arrow never offers to edit the source. A query returning more than 50 nodes is refused.
+
+## Cards
+
+A shape linked to a note or code SHALL be shown on request as a card with that content, stored as an Obsidian embed that holds only the link.
+
+- depends_on:: [[requirements#Shape links]] {strength: hard}
+
+Switching to a card and back keeps the shape's id, link and arrows. No file content is written to the drawing, and web pages are not embedded.
+
+## Mermaid diagrams
+
+Mermaid text SHALL be insertable as ordinary shapes, and a Mermaid block in a note card SHALL be drawn as a diagram.
+
+- refines:: [[requirements#Cards]]
+
+A diagram type that only converts to a picture is refused with a message, because pictures cannot be saved yet. A card stores nothing but its link, whatever the note holds.

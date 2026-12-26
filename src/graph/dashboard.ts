@@ -47,7 +47,7 @@ function label(node: Node): string {
   return node.title
 }
 
-function wrap(text: string, width = 22): string {
+export function wrap(text: string, width = 22): string {
   const lines: string[] = []
   for (const word of text.split(/\s+/)) {
     const last = lines.at(-1)
@@ -58,8 +58,8 @@ function wrap(text: string, width = 22): string {
 }
 
 const BOX = { width: 240, gapX: 180, gapY: 40 }
-const id = () => randomUUID().replace(/-/g, '').slice(0, 8)
-const random = () => Math.floor(Math.random() * 2 ** 31)
+export const id = () => randomUUID().replace(/-/g, '').slice(0, 8)
+export const random = () => Math.floor(Math.random() * 2 ** 31)
 
 const base = (type: string, x: number, y: number, width: number, height: number, more: Partial<Element> = {}): Partial<Element> => ({
   type, x, y, width, height, angle: 0, strokeColor: '#1e1e1e', backgroundColor: 'transparent', fillStyle: 'solid', strokeWidth: 1.5,
@@ -67,7 +67,7 @@ const base = (type: string, x: number, y: number, width: number, height: number,
   versionNonce: random(), isDeleted: false, boundElements: [], updated: Date.now(), link: null, locked: false, ...more,
 })
 
-function words(text: string, x: number, y: number, size: number, more: Partial<Element> = {}): Partial<Element> {
+export function words(text: string, x: number, y: number, size: number, more: Partial<Element> = {}): Partial<Element> {
   const lines = text.split('\n')
   const width = Math.ceil(Math.max(...lines.map(l => l.length)) * size * 0.55), height = Math.ceil(lines.length * size * 1.25)
   return base('text', x - width / 2, y - height / 2, width, height, {
