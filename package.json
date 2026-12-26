@@ -5,7 +5,6 @@
   "version": "0.1.0",
   "publisher": "pavlyshyn",
   "license": "MIT",
-  "private": true,
   "type": "module",
   "engines": {
     "vscode": "^1.85.0"
@@ -62,7 +61,14 @@
       {
         "command": "vaultdraw.newDrawing",
         "title": "New Drawing",
-        "category": "Vaultdraw"
+        "category": "Vaultdraw",
+        "icon": "$(add)"
+      },
+      {
+        "command": "vaultdraw.refresh",
+        "title": "Refresh",
+        "category": "Vaultdraw",
+        "icon": "$(refresh)"
       }
     ],
     "configuration": {
@@ -75,6 +81,67 @@
           "description": "Path to the tg command."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "vaultdraw",
+          "title": "Vaultdraw",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "vaultdraw": [
+        {
+          "id": "vaultdraw.drawings",
+          "name": "Drawings"
+        },
+        {
+          "id": "vaultdraw.issues",
+          "name": "Problems"
+        },
+        {
+          "id": "vaultdraw.links",
+          "name": "This drawing"
+        },
+        {
+          "id": "vaultdraw.appearsIn",
+          "name": "Appears in drawings"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "vaultdraw.drawings",
+        "contents": "No drawings yet.\n[New drawing](command:vaultdraw.newDrawing)"
+      },
+      {
+        "view": "vaultdraw.issues",
+        "contents": "No problems found in your drawings."
+      },
+      {
+        "view": "vaultdraw.links",
+        "contents": "Open a drawing to see its links and typed edges."
+      },
+      {
+        "view": "vaultdraw.appearsIn",
+        "contents": "No drawing links to the open file."
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "vaultdraw.newDrawing",
+          "when": "view == vaultdraw.drawings",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vaultdraw.refresh",
+          "when": "view =~ /^vaultdraw\\./",
+          "group": "navigation@2"
+        }
+      ]
     }
   },
   "scripts": {
@@ -104,5 +171,15 @@
   "bugs": {
     "url": "https://github.com/Volland/vaultdraw/issues"
   },
-  "homepage": "https://github.com/Volland/vaultdraw#readme"
+  "homepage": "https://github.com/Volland/vaultdraw#readme",
+  "icon": "media/icon.png",
+  "keywords": [
+    "excalidraw",
+    "obsidian",
+    "drawing",
+    "diagram",
+    "typed graph",
+    "markdown"
+  ],
+  "private": true
 }

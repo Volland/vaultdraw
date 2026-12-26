@@ -7,6 +7,17 @@ Edit Obsidian Excalidraw drawings in VS Code and connect them to [Typed Graph](h
 - Select a shape and choose **Link shape…** to point it at a note, heading or code symbol.
 - In a project with a `tg.md/` or `lat.md/` folder: draw an arrow between two linked shapes, select it, and choose **Make typed edge…**. Badges show drift and broken links.
 
+## The Vaultdraw tab
+
+The tab in the activity bar has four lists:
+
+- **Drawings:** every `*.excalidraw.md` file in the workspace.
+- **Problems:** links to files that do not exist and, with `tg`, drift, check findings and arrows whose edge is gone. Clicking one opens the drawing at that shape.
+- **This drawing:** the links and typed edges of the open drawing.
+- **Appears in drawings:** the drawings that link to the file you have open.
+
+The tab only reads. A missing heading or code symbol inside an existing file is not detected without `tg`.
+
 ## Current limits
 - Promoting an arrow that starts at code, removing an edge, and keeping a drawing inside `tg.md/` need Typed Graph 0.46.0 or later (`npm install -g @typedgraph/cli`). With an older `tg` you get the line to copy, and `tg check` fails on such a drawing. To use a build from source instead, set `vaultdraw.tgPath` to its `packages/cli/dist/tg.mjs`.
 - Formulas are kept in the file but not rendered, and images cannot be added.

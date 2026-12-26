@@ -9,6 +9,7 @@ export type ToWebview =
   | { kind: 'graph'; available: boolean; badges: Badge[]; notice?: string }
   | { kind: 'setLink'; id: string; link: string }
   | { kind: 'setRef'; id: string; ref: EdgeRef | null }
+  | { kind: 'reveal'; id: string }
 
 export type FromWebview =
   | { kind: 'ready' }

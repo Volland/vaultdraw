@@ -3,5 +3,8 @@
 !package.json
 !README.md
 !LICENSE
+!CHANGELOG.md
+!media/icon.png
+!media/activity.svg
 !src/format/LICENSE.vsidian-excalidraw
 !src/webview/LICENSE.excalidraw

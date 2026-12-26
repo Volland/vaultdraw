@@ -10,10 +10,13 @@ import { isFromWebview, type FromWebview, type ToWebview } from '../webview/prot
 import { graphFor, linkRoot } from './project.ts'
 import { openLink, pickLink, resolveFile } from './links.ts'
 import { changeEdge, nodeId, pickRelation, type Project } from './graph.ts'
+import { registerSidebar } from './sidebar.ts'
 
 const VIEW = 'vaultdraw.drawing'
-// Lets the extension test confirm that the webview's script ran.
+// Lets the extension test confirm that the webview's script ran, and send what the webview would.
 const ready = new Set<string>()
+type Open = { reveal(id: string): void; send(message: Record<string, unknown>): Promise<void> }
+const editors = new Map<string, Open>()
 const IMAGES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp' }
 
 export function activate(context: vscode.ExtensionContext) {
@@ -38,8 +41,15 @@ export function activate(context: vscode.ExtensionContext) {
       await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(newDrawing()))
       await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
     }),
+    vscode.commands.registerCommand('vaultdraw.reveal', async (uri: vscode.Uri, id: string) => {
+      await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
+      // A freshly opened editor takes the shape once it has loaded.
+      for (let i = 0; i < 50 && !editors.has(uri.fsPath); i++) await new Promise(resolve => setTimeout(resolve, 100))
+      editors.get(uri.fsPath)?.reveal(id)
+    }),
   )
-  return { ready }
+  registerSidebar(context)
+  return context.extensionMode === vscode.ExtensionMode.Test ? { ready, editors } : { ready }
 }
 
 async function open(context: vscode.ExtensionContext, document: vscode.TextDocument, panel: vscode.WebviewPanel) {
@@ -64,6 +74,8 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
   let promoting: EdgeRef | undefined
   let replacing: EdgeRef | undefined
   let disposed = false
+  let loaded = false
+  let wanted: string | undefined
   let queue = Promise.resolve()
   let graphTimer: NodeJS.Timeout | undefined
 
@@ -188,7 +200,13 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
 
   async function receive(message: FromWebview) {
     switch (message.kind) {
-      case 'ready': ready.add(document.uri.fsPath); await load(); scheduleGraph(); break
+      case 'ready':
+        ready.add(document.uri.fsPath)
+        await load()
+        loaded = true
+        if (wanted) post({ kind: 'reveal', id: wanted })
+        scheduleGraph()
+        break
       case 'patch': if (message.revision === revision) { await applyPatch(message.patch); scheduleGraph() } break
       case 'open': await openLink(message.link, root, document.uri.fsPath); break
       case 'linkShape': {
@@ -223,7 +241,12 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
     vscode.workspace.onDidSaveTextDocument(scheduleGraph),
     vscode.window.onDidChangeActiveColorTheme(() => void load()),
   ]
+  editors.set(document.uri.fsPath, {
+    reveal: id => { if (loaded) post({ kind: 'reveal', id }); else wanted = id },
+    send: message => { enqueue(() => receive({ revision, ...message } as unknown as FromWebview)); return queue },
+  })
   panel.onDidDispose(() => {
+    editors.delete(document.uri.fsPath)
     disposed = true
     clearTimeout(graphTimer)
     for (const subscription of subscriptions) subscription.dispose()

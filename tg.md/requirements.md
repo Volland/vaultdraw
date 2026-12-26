@@ -30,3 +30,12 @@ The edge lives in the source's file and the arrow only refers to it. Code source
 A linked shape SHALL show a badge with the reason when `tg drift` or `tg check` reports on its node.
 
 - depends_on:: [[requirements#Shape links]] {strength: hard}
+
+## Left tab
+
+A Vaultdraw tab in the activity bar SHALL list drawings, their problems, the open drawing's links, and the drawings that link to the open file.
+
+- depends_on:: [[requirements#Shape links]] {strength: hard}
+- depends_on:: [[requirements#Drift badges]] {strength: soft}
+
+Clicking a problem opens the drawing at the shape. A link to a missing file is listed even without `tg`, and nothing in the tab writes to a file.

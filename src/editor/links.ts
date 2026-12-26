@@ -2,7 +2,7 @@ import * as vscode from 'vscode'
 import { basename, dirname, join, relative } from 'node:path'
 import { findHeadingLine, parseLink, type Link } from '../links/links.ts'
 
-const EXCLUDE = '**/{node_modules,.git,dist,build,target}/**'
+export const EXCLUDE = '**/{node_modules,.git,dist,build,target}/**'
 const exists = async (path: string) => {
   try { await vscode.workspace.fs.stat(vscode.Uri.file(path)); return true } catch { return false }
 }

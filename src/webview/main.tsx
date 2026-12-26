@@ -65,12 +65,24 @@ function App() {
     flush()
   }
 
+  // Selects and scrolls to a shape; the canvas may still be mounting. Only the view changes, so nothing is written.
+  function reveal(id: string, tries = 20) {
+    const element = api.current?.getSceneElements().find((e: any) => e.id === id)
+    if (!element) {
+      if (tries) window.setTimeout(() => reveal(id, tries - 1), 100)
+      return
+    }
+    api.current.scrollToContent(element, { animate: true })
+    api.current.updateScene({ appState: { selectedElementIds: { [id]: true } }, captureUpdate: CaptureUpdateAction.NEVER })
+  }
+
   useEffect(() => {
     const message = (event: MessageEvent<ToWebview>) => {
       const data = event.data
       if (!data || typeof data !== 'object') return
       if (data.kind === 'broken') setBroken(data.reason)
       else if (data.kind === 'graph') setGraph(data)
+      else if (data.kind === 'reveal') reveal(data.id)
       else if (data.kind === 'load') {
         const s = state.current
         clearTimeout(s.timer)
