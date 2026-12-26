@@ -102,6 +102,9 @@
   <li>One undo takes the whole refresh back.</li>
 </ul>
 <p>Dashboards need <code>tg</code>, and a query returning more than 50 nodes is refused.</p>
+<p>A script or CI job can draw the same file without VS Code, with <a href="https://typedgraph.org">Typed Graph</a> 0.47.0 or later:</p>
+<pre><code>tg dashboard tg.md/why.excalidraw.md --write \
+  --query "MATCH (a:Decision)-[r:motivated_by]-&gt;(b) RETURN a, r, b"</code></pre>
 
 <h3 id="cards">7. Cards that show the note or code</h3>
 <p>Select a shape linked to a note or a code symbol and choose <b>Show as card</b> to read it on the board. <b>Show as box</b> turns it back, and the shape keeps its link and arrows.</p>
@@ -114,7 +117,17 @@
 
 <h3 id="mermaid">8. Mermaid diagrams</h3>
 <p>Choose <b>Mermaid to Excalidraw</b> among the toolbar's extra tools, paste your text, and it arrives as ordinary shapes you can move and edit. A Mermaid block inside a note card is drawn as a diagram.</p>
-<p>Some diagram types, such as pie charts, only convert to a picture and are refused. Put those in a note and show the note as a card.</p>
+<p>Some diagram types, such as pie charts, only convert to a picture. Those are inserted as a picture.</p>
+
+<h3 id="pictures">9. Pictures</h3>
+<p>Paste or drop a picture, or choose <b>Insert picture…</b> It is saved as a file in the folder your Obsidian settings name for attachments, or beside the drawing, and the drawing embeds it by name. Deleting it from the drawing leaves the file.</p>
+
+<h3 id="negated">10. Disagreements</h3>
+<p>In <b>Make typed edge…</b>, choose <b>Negate a relation…</b> to write <code>-type::</code>, something known to be in conflict. The arrow turns red and dashed, on dashboards too.</p>
+
+<h3 id="export">11. Export as PNG or SVG</h3>
+<p>Run <b>Vaultdraw: Export as PNG</b> or <b>Export as SVG</b> to share the whole drawing, with the content of its cards. Some desktop vector editors cannot show cards in SVG; use PNG there.</p>
+<figure><img src="export.webp" alt="An exported drawing: linked decision boxes with a red dashed arrow labelled -contradicts, a card showing a TypeScript method, and a bar chart picture" loading="lazy"><figcaption>One export: a negated edge, a card with code and a picture.</figcaption></figure>
 
 <h2>Start</h2>
 <pre><code>code --install-extension pavlyshyn.vaultdraw
@@ -123,9 +136,9 @@ npm install -g @typedgraph/cli    # optional: typed edges and drift</code></pre>
 
 <h2>What it does not do yet</h2>
 <ul>
-  <li>Cards and converted Mermaid shapes have not yet been checked in Obsidian.</li>
-  <li>Card content is not part of an image export.</li>
-  <li>Formulas are kept in the file but not rendered, and you cannot add images.</li>
+  <li>Cards, pasted pictures and converted Mermaid shapes have not yet been checked in Obsidian.</li>
+  <li>A card is not scrolled in an export: it shows from the top.</li>
+  <li>Formulas are kept in the file but not rendered.</li>
   <li>Without <code>tg</code>, a missing heading or method inside an existing file goes unnoticed.</li>
   <li>The tab lists only files named <code>*.excalidraw.md</code>.</li>
 </ul>

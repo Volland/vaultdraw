@@ -39,4 +39,4 @@ It serves [[requirements#Images]] and [[requirements#Export]]. `links/pictures` 
 
 A single static page in `site/` explains how Vaultdraw works, and a GitHub Actions workflow publishes it to GitHub Pages on every push that changes it.
 
-It has no build step and loads nothing from other hosts. Its screenshots come from real runs (the cards one from the built webview in a browser, with sample content), so retake them when the interface changes. The logo is original artwork, not the Obsidian, Excalidraw or VS Code marks.
+It has no build step and loads nothing from other hosts. Its screenshots come from real runs (the cards and export ones from the built webview in a browser, with sample content), so retake them when the interface changes. The logo is original artwork, not the Obsidian, Excalidraw or VS Code marks.
