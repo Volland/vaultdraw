@@ -1,10 +1,11 @@
 import { CaptureUpdateAction, Excalidraw } from '@zsviczian/excalidraw'
 import '@zsviczian/excalidraw/index.css'
+import type { ExcalidrawImperativeAPI } from '@zsviczian/excalidraw/types'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createSceneDiff } from '../format/scene.ts'
 import type { Element } from '../format/format.ts'
-import { arrowEnds, refOf, type Badge } from '../graph/model.ts'
+import { arrowEnds, dashboardOf, refOf, type Badge } from '../graph/model.ts'
 import { VERSION, type FromWebview, type ToWebview } from './protocol.ts'
 import './main.css'
 
@@ -21,8 +22,8 @@ function App() {
   const [graph, setGraph] = useState<{ available: boolean; badges: Badge[]; notice?: string }>({ available: false, badges: [] })
   const [view, setView] = useState<View>({ scrollX: 0, scrollY: 0, zoom: 1, selected: [] })
   const [, redraw] = useState(0)
-  const api = useRef<any>(null)
-  const state = useRef({ revision: 0, baseline: [] as Element[], diff: createSceneDiff([]), touched: false, timer: 0, pressed: false })
+  const api = useRef<ExcalidrawImperativeAPI | null>(null)
+  const state = useRef({ revision: 0, baseline: [] as Element[], diff: createSceneDiff([]), touched: false, timer: 0, pressed: false, fitted: -1 })
 
   // Excalidraw mutates elements in place, so every comparison works on copies.
   const capture = (): Element[] => JSON.parse(JSON.stringify(api.current?.getSceneElementsIncludingDeleted() ?? []))
@@ -72,8 +73,8 @@ function App() {
       if (tries) window.setTimeout(() => reveal(id, tries - 1), 100)
       return
     }
-    api.current.scrollToContent(element, { animate: true })
-    api.current.updateScene({ appState: { selectedElementIds: { [id]: true } }, captureUpdate: CaptureUpdateAction.NEVER })
+    api.current!.setViewport({ target: element, fit: 'none' })
+    api.current!.updateScene({ appState: { selectedElementIds: { [id]: true } } as any, captureUpdate: CaptureUpdateAction.NEVER })
   }
 
   useEffect(() => {
@@ -99,7 +100,7 @@ function App() {
     const up = () => { state.current.pressed = false }
     const key = (event: KeyboardEvent) => {
       const name = event.key.toLowerCase()
-      const editingText = api.current?.getAppState().editingTextElement
+      const editingText = (api.current?.getAppState() as any)?.editingTextElement
       if (!(event.ctrlKey || event.metaKey) || event.altKey || !['s', 'z', 'y'].includes(name) || (editingText && name !== 's')) {
         touch()
         schedule()
@@ -131,16 +132,17 @@ function App() {
   if (broken) return <p className="notice">This drawing is open read-only: {broken}. Use “Open as Markdown” to see the text.</p>
   if (!doc) return <p className="notice">Loading…</p>
 
-  const elements: any[] = api.current?.getSceneElements() ?? doc.scene.elements
+  const elements: readonly any[] = api.current?.getSceneElements() ?? doc.scene.elements
   const byId = new Map(elements.map(element => [element.id, element]))
   const selected = view.selected.length === 1 ? byId.get(view.selected[0]!) : undefined
   const at = (element: any) => ({ left: (element.x + element.width + view.scrollX) * view.zoom - 8, top: (element.y + view.scrollY) * view.zoom - 8 })
   const dark = /vscode-(dark|high-contrast)(?!-light)/.test(document.body.className)
-  const broke = selected && graph.badges.find(badge => badge.id === selected.id && badge.kind !== 'finding')
+  // A generated arrow is put right by refreshing, not by writing its old edge back.
+  const broke = selected && !selected.customData?.vaultdraw?.shows && graph.badges.find(badge => badge.id === selected.id && badge.kind !== 'finding')
 
   return <div className="board">
     <Excalidraw key={doc.revision} theme={dark ? 'dark' : 'light'}
-      onExcalidrawAPI={(value: any) => { api.current = value; redraw(n => n + 1) }}
+      onExcalidrawAPI={(value: ExcalidrawImperativeAPI | null) => { api.current = value; redraw(n => n + 1) }}
       initialData={{
         elements: doc.scene.elements as any,
         appState: { viewBackgroundColor: (doc.scene.appState?.viewBackgroundColor as string) ?? '#ffffff' },
@@ -151,6 +153,12 @@ function App() {
         const next = { scrollX: app.scrollX, scrollY: app.scrollY, zoom: app.zoom.value, selected: Object.keys(app.selectedElementIds) }
         setView(old => JSON.stringify(old) === JSON.stringify(next) ? old : next)
         if (state.current.touched) schedule()
+        // A dashboard opens whole, once per load. Only the view changes, so nothing is written.
+        const shapes = api.current?.getSceneElements()
+        if (state.current.fitted !== doc.revision && !app.isLoading && app.width && shapes?.length && dashboardOf(shapes)) {
+          state.current.fitted = doc.revision
+          window.setTimeout(() => api.current?.setViewport({ target: shapes, fit: 'scale-down', offsets: { top: 120, bottom: 110 } }), 100)
+        }
       }}
       onLinkOpen={(element: any, event: Event) => {
         event.preventDefault()
@@ -164,6 +172,7 @@ function App() {
     })}
     <div className="actions">
       {graph.notice && <span className="status">{graph.notice}</span>}
+      {graph.available && dashboardOf(elements) && <button onClick={() => { flush(); post({ kind: 'refreshDashboard' }) }}>Refresh dashboard</button>}
       {selected && selected.type !== 'arrow' && <button onClick={() => post({ kind: 'linkShape', id: selected.id })}>Link shape…</button>}
       {selected?.link && <button onClick={() => post({ kind: 'open', link: selected.link })}>Open link</button>}
       {graph.available && selected && !refOf(selected) && arrowEnds(elements, selected.id) &&

@@ -2,7 +2,7 @@
   "name": "vaultdraw",
   "displayName": "Vaultdraw",
   "description": "Edit Obsidian Excalidraw drawings and connect them to Typed Graph",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "publisher": "pavlyshyn",
   "license": "MIT",
   "type": "module",
@@ -69,6 +69,17 @@
         "title": "Refresh",
         "category": "Vaultdraw",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "vaultdraw.newDashboard",
+        "title": "New Dashboard",
+        "category": "Vaultdraw",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "vaultdraw.refreshDashboard",
+        "title": "Refresh Dashboard",
+        "category": "Vaultdraw"
       }
     ],
     "configuration": {
@@ -133,6 +144,11 @@
       "view/title": [
         {
           "command": "vaultdraw.newDrawing",
+          "when": "view == vaultdraw.drawings",
+          "group": "navigation@1"
+        },
+        {
+          "command": "vaultdraw.newDashboard",
           "when": "view == vaultdraw.drawings",
           "group": "navigation@1"
         },

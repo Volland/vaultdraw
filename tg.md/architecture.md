@@ -17,6 +17,12 @@ This lets VS Code own saving and undo. A patch counts only after a user action, 
 
 `format`, `links` and `graph` import nothing from VS Code. A drawing's project is the nearest folder above it that holds a `tg.md/`, `lat.md/` or `.tg/` directory; the docs index file `tg.md/tg.md` shares that name and does not count. Edges are read with `tg cypher` because `tg edges` covers code annotations only. A journal records which changes wrote or removed an edge, so only their undo and redo touch the graph.
 
+## Dashboards are patches
+
+A dashboard is an ordinary drawing whose title element holds the query and the ids already seen; creating and refreshing it are both one drawing patch.
+
+It serves [[requirements#Living dashboards]]. Generated shapes carry the node or relation they stand for in `customData`, which is what refresh matches on. The seen ids are how a deleted shape stays deleted. Refresh goes through the same edit path as hand changes, so one undo takes it back, and it runs only on request.
+
 ## Website
 
 A single static page in `site/` explains how Vaultdraw works, and a GitHub Actions workflow publishes it to GitHub Pages on every push that changes it.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-26
+
+- Dashboards: draw the result of a graph query and refresh it in place.
+- Fixed: clicking a problem, or a drawing under "Appears in drawings", did not jump to the shape.
+- Fixed: links into `.mts` and `.cts` files are read as code links.
+
 ## 0.1.2 — 2026-12-26
 
 - New extension icon, the same as on the website.

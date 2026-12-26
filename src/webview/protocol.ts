@@ -16,13 +16,13 @@ export type FromWebview =
   | { kind: 'patch'; revision: number; patch: DrawingPatch }
   | { kind: 'open'; link: string }
   | { kind: 'linkShape' | 'promote' | 'repair'; id: string }
-  | { kind: 'undo' | 'redo' | 'save' }
+  | { kind: 'undo' | 'redo' | 'save' | 'refreshDashboard' }
 
 export function isFromWebview(message: unknown): message is FromWebview & { v: number } {
   const m = message as Record<string, unknown> | null
   if (!m || m.v !== VERSION) return false
   switch (m.kind) {
-    case 'ready': case 'undo': case 'redo': case 'save': return true
+    case 'ready': case 'undo': case 'redo': case 'save': case 'refreshDashboard': return true
     case 'open': return typeof m.link === 'string'
     case 'linkShape': case 'promote': case 'repair': return typeof m.id === 'string'
     case 'patch': return typeof m.revision === 'number' && Array.isArray((m.patch as { elements?: unknown })?.elements)

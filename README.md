@@ -20,6 +20,12 @@ The tab in the activity bar has four lists:
 
 The tab only reads. A missing heading or code symbol inside an existing file is not detected without `tg`.
 
+## Dashboards
+
+**Vaultdraw: New Dashboard** (also a button in the Drawings list) draws the result of a graph query: a linked box for each node and a labelled arrow for each relation. Pick a ready-made query, everything around the open file, or write your own openCypher.
+
+**Refresh dashboard** runs the query again. Your positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted. Deleting a generated arrow never edits your notes. A query returning more than 50 nodes is refused. Needs `tg`.
+
 ## Current limits
 - Promoting an arrow that starts at code, removing an edge, and keeping a drawing inside `tg.md/` need Typed Graph 0.46.0 or later (`npm install -g @typedgraph/cli`). With an older `tg` you get the line to copy, and `tg check` fails on such a drawing. To use a build from source instead, set `vaultdraw.tgPath` to its `packages/cli/dist/tg.mjs`.
 - Formulas are kept in the file but not rendered, and images cannot be added.

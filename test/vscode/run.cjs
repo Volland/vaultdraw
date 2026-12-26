@@ -65,5 +65,35 @@ exports.run = async () => {
   await vscode.commands.executeCommand('vscode.open', vscode.Uri.joinPath(root, 'src/server.ts'))
   await wait(500)
   assert.deepEqual(labels(await view('appearsIn')), ['a'])
+  // A dashboard is generated from a query and refreshed in place.
+  const project = vscode.Uri.joinPath(root, 'proj')
+  const board = vscode.Uri.joinPath(project, 'tg.md', 'why.excalidraw.md')
+  const query = 'MATCH (a:Decision)-[r:motivated_by]->(b) RETURN a, r, b'
+  await vscode.commands.executeCommand('vaultdraw.newDashboard', { uri: board, title: 'Why', query })
+  for (let i = 0; i < 100 && !api.ready.has(board.fsPath); i++) await wait(100)
+  assert.ok(api.ready.has(board.fsPath), 'the dashboard did not open')
+  await wait(3000)
+  const dashboard = await vscode.workspace.openTextDocument(board)
+  assert.equal(dashboard.isDirty, false, 'opening the dashboard made it dirty')
+  const elements = () => JSON.parse(dashboard.getText().match(/```json\n([\s\S]*?)\n```/)[1]).elements
+  const boxes = () => elements().filter(e => e.customData?.vaultdraw?.node)
+  assert.equal(boxes().length, 2)
+  const dashboardEditor = api.editors.get(board.fsPath)
+  const moved = boxes()[0].id
+  await dashboardEditor.send({ kind: 'patch', patch: { elements: [{ id: moved, fields: { x: 512 } }] } })
+
+  const note = vscode.Uri.joinPath(project, 'tg.md', 'dec.md')
+  fs.appendFileSync(note.fsPath, '\n## Rotating tokens\n\nThey rotate.\n\n- motivated_by:: [[rules#Session limit]]\n')
+  await wait(500)
+  await dashboardEditor.send({ kind: 'refreshDashboard' })
+  assert.equal(boxes().length, 3, 'refresh did not add the new node')
+  assert.equal(boxes().find(e => e.id === moved).x, 512, 'refresh moved a box the user had placed')
+  await vscode.commands.executeCommand('undo')
+  await wait(500)
+  assert.equal(boxes().length, 2, 'one undo did not take the refresh back')
+  await vscode.commands.executeCommand('redo')
+  await wait(500)
+  await dashboardEditor.send({ kind: 'save' })
+  assert.equal(boxes().length, 3)
   console.log('VAULTDRAW EXTENSION TEST PASSED')
 }

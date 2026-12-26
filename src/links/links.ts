@@ -3,7 +3,7 @@ export type Link =
   | { kind: 'code'; path: string; symbol: string[] }
   | { kind: 'web'; url: string }
 
-const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|scala|sql)$/i
+const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rs|go|java|kt|swift|c|h|cpp|hpp|cs|rb|php|scala|sql)$/i
 
 export function parseLink(link: string): Link | undefined {
   if (/^https?:\/\//i.test(link)) return { kind: 'web', url: link }

@@ -19,7 +19,10 @@ export const refOf = (element: Shape): EdgeRef | undefined => {
 
 const live = (elements: readonly Shape[]) => elements.filter(element => !element.isDeleted)
 
-export const edgeRefs = (elements: readonly Shape[]): EdgeRef[] => live(elements).flatMap(element => refOf(element) ?? [])
+const marks = (element: Shape) => (element.customData as { vaultdraw?: { shows?: string; gone?: boolean } } | undefined)?.vaultdraw
+
+/** Promoted arrows only: an arrow a dashboard generated may be deleted without touching the source. */
+export const edgeRefs = (elements: readonly Shape[]): EdgeRef[] => live(elements).flatMap(element => marks(element)?.shows ? [] : refOf(element) ?? [])
 
 const key = (ref: EdgeRef) => JSON.stringify([ref.source, ref.type, ref.target])
 
@@ -53,7 +56,8 @@ export function badges(elements: readonly Shape[], findings: readonly Finding[],
       if (messages.length) out.push({ id: element.id, kind: 'finding', message: messages.join('\n') })
     }
     const ref = refOf(element)
-    if (!ref) continue
+    // A dashboard already draws what vanished as dashed.
+    if (!ref || marks(element)?.gone) continue
     const ends = arrowEnds(elements, element.id)
     if (!ends || ends.source !== ref.source || ends.target !== ref.target) {
       out.push({ id: element.id, kind: 'moved', message: `This arrow no longer joins ${ref.source} and ${ref.target}.` })
@@ -62,4 +66,14 @@ export function badges(elements: readonly Shape[], findings: readonly Finding[],
     }
   }
   return out
+}
+
+export type Dashboard = { id: string; query: string; seen: string[] }
+
+/** The query a drawing is generated from, if it is a dashboard. */
+export function dashboardOf(elements: readonly Shape[]): Dashboard | undefined {
+  for (const element of elements) {
+    const found = !element.isDeleted && (element.customData as { vaultdraw?: { dashboard?: { query?: unknown; seen?: string[] } } } | undefined)?.vaultdraw?.dashboard
+    if (found && typeof found.query === 'string') return { id: element.id, query: found.query, seen: found.seen ?? [] }
+  }
 }

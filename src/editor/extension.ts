@@ -2,7 +2,7 @@ import * as vscode from 'vscode'
 import { randomUUID } from 'node:crypto'
 import { extname } from 'node:path'
 import { isDrawing, newDrawing, readDrawing, writeDrawing, type DrawingPatch } from '../format/format.ts'
-import { arrowEnds, badges, diffRefs, edgeRefs, refOf, type EdgeRef } from '../graph/model.ts'
+import { arrowEnds, badges, dashboardOf, diffRefs, edgeRefs, refOf, type EdgeRef } from '../graph/model.ts'
 import { Journal } from '../graph/journal.ts'
 import { TgCliProvider } from '../graph/provider.ts'
 import { parseLink, sameTarget } from '../links/links.ts'
@@ -11,6 +11,8 @@ import { graphFor, linkRoot } from './project.ts'
 import { openLink, pickLink, resolveFile } from './links.ts'
 import { changeEdge, nodeId, pickRelation, type Project } from './graph.ts'
 import { registerSidebar } from './sidebar.ts'
+import { createDashboard, queryGraph, type DashboardRequest } from './dashboard.ts'
+import { refreshPatch } from '../graph/dashboard.ts'
 
 const VIEW = 'vaultdraw.drawing'
 // Lets the extension test confirm that the webview's script ran, and send what the webview would.
@@ -40,6 +42,20 @@ export function activate(context: vscode.ExtensionContext) {
       if (!uri) return
       await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(newDrawing()))
       await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
+    }),
+    vscode.commands.registerCommand('vaultdraw.newDashboard', async (request?: DashboardRequest) => {
+      try {
+        const uri = await createDashboard(request)
+        if (uri) await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
+      } catch (error) {
+        void vscode.window.showErrorMessage(`Vaultdraw: ${(error as Error).message}`)
+      }
+    }),
+    vscode.commands.registerCommand('vaultdraw.refreshDashboard', () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input as { uri?: vscode.Uri } | undefined
+      const current = input?.uri && editors.get(input.uri.fsPath)
+      if (current) return current.send({ kind: 'refreshDashboard' })
+      void vscode.window.showInformationMessage('Open a dashboard drawing first.')
     }),
     vscode.commands.registerCommand('vaultdraw.reveal', async (uri: vscode.Uri, id: string) => {
       await vscode.commands.executeCommand('vscode.openWith', uri, VIEW)
@@ -199,6 +215,21 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
     }
   }
 
+  /** Runs the drawing's query again; only when asked, and as one undo step. */
+  // @tg: implements:: [[requirements#Living dashboards]]
+  async function refreshDashboard() {
+    const state = dashboardOf(scene().elements)
+    if (!state) return void vscode.window.showInformationMessage('This drawing is not a dashboard.')
+    const result = await queryGraph(document.uri.fsPath, state.query)
+    const patch = refreshPatch(scene().elements, state.query, '', result)
+    if (patch.elements.length) {
+      await applyPatch(patch)
+      await load()
+      scheduleGraph()
+    }
+    vscode.window.setStatusBarMessage(patch.elements.length ? 'Vaultdraw: dashboard refreshed' : 'Vaultdraw: dashboard is up to date', 4000)
+  }
+
   async function receive(message: FromWebview) {
     switch (message.kind) {
       case 'ready':
@@ -217,6 +248,7 @@ async function open(context: vscode.ExtensionContext, document: vscode.TextDocum
       }
       case 'promote': await promote(message.id); break
       case 'repair': await repair(message.id); break
+      case 'refreshDashboard': await refreshDashboard(); break
       case 'save': await document.save(); break
       case 'undo': case 'redo': if (panel.active) await vscode.commands.executeCommand(message.kind); break
     }

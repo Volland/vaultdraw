@@ -1,3 +1,4 @@
+import { parseResult, type Result } from './dashboard.ts'
 import type { Edge, EdgeType, Finding } from './model.ts'
 
 export type Run = (args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>
@@ -48,6 +49,11 @@ export class TgCliProvider implements GraphProvider {
       'MATCH (a)-[r]->(b) WHERE NOT type(r) IN ["contains", "references"] RETURN properties(a), type(r), properties(b)', '--json=compact'])
     const id = (node: Node) => node.symbol ? `${node.path}#${node.symbol}` : node.path ?? ''
     return rows.map(([source, type, target]) => ({ source: id(source), type, target: id(target) }))
+  }
+
+  /** Runs a read-only query for a dashboard. */
+  async query(cypher: string): Promise<Result> {
+    return parseResult(await this.json(['cypher', '--code', 'annotated', this.value(cypher), '--json=compact']))
   }
 
   async edgeTypes(): Promise<EdgeType[]> {

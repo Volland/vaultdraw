@@ -39,3 +39,12 @@ A Vaultdraw tab in the activity bar SHALL list drawings, their problems, the ope
 - depends_on:: [[requirements#Drift badges]] {strength: soft}
 
 Clicking a problem opens the drawing at the shape. A link to a missing file is listed even without `tg`, and nothing in the tab writes to a file.
+
+## Living dashboards
+
+A drawing SHALL be generated from a graph query and refreshed in place, keeping the user's layout and additions.
+
+- refines:: [[requirements#Drift badges]]
+- depends_on:: [[requirements#Shape links]] {strength: hard}
+
+Refresh adds what is new, draws what vanished as dashed, and leaves out what the user deleted. Deleting a generated arrow never offers to edit the source. A query returning more than 50 nodes is refused.

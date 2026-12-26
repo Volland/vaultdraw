@@ -69,6 +69,8 @@ A dashboard drawing remembers its query, and a manual refresh adds new nodes and
 
 Phase 1 only has to preserve `customData`, where the query would live.
 
+Built after phase 1, in Vaultdraw first; `graph/dashboard` imports no VS Code code, so it can move into Typed Graph as a `tg` command later.
+
 <option id="refreshable" outcome="chosen">
 
 Refresh on request and keep positions and hand-drawn additions.
