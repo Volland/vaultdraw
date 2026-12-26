@@ -19,7 +19,7 @@ Select a shape linked to a note or code and choose **Show as card** to read the 
 
 ## Pictures
 
-Paste, drop or insert a picture. It is saved as a file in the folder Obsidian's settings name for attachments, or beside the drawing, and embedded by name. Deleting it from the drawing leaves the file.
+Paste or drop a picture, or choose **Insert picture…**. It is saved as a file in the folder Obsidian's settings name for attachments, or beside the drawing, and embedded by name. Deleting it from the drawing leaves the file.
 
 ## Negated edges
 

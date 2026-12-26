@@ -121,6 +121,14 @@ exports.run = async () => {
   const name = dashboard.getText().match(/c{40}: \[\[(.+?)\]\]/)?.[1]
   assert.ok(name, 'the picture is not listed under Embedded Files')
   assert.equal(fs.readFileSync(vscode.Uri.joinPath(project, 'tg.md', name).fsPath).toString('base64'), png)
+  // Undo takes the shape and its embed line back and leaves the file; redo restores both.
+  await vscode.commands.executeCommand('undo')
+  await wait(1000)
+  assert.ok(!dashboard.getText().includes(name) && !dashboard.getText().includes('picture1'), 'undo left the picture in the drawing')
+  assert.ok(fs.existsSync(vscode.Uri.joinPath(project, 'tg.md', name).fsPath))
+  await vscode.commands.executeCommand('redo')
+  await wait(1000)
+  assert.ok(dashboard.getText().includes(`${fileId}: [[${name}]]`), 'redo did not bring the picture back')
 
   // Export needs the real webview: a card and a picture in both formats.
   await dashboardEditor.send({ kind: 'card', id: moved })
@@ -137,6 +145,9 @@ exports.run = async () => {
     if (format === 'svg') assert.match(bytes.toString(), /<foreignObject[\s\S]*class="card"[\s\S]*<\/foreignObject>/)
     else assert.equal(bytes.subarray(1, 4).toString(), 'PNG')
     if (process.env.VAULTDRAW_KEEP) fs.copyFileSync(out.fsPath, `${process.env.VAULTDRAW_KEEP}/out.${format}`)
+  }
+  if (process.env.VAULTDRAW_KEEP) {
+    for (const file of ['why.excalidraw.md', 'dec.md', 'rules.md', name]) fs.copyFileSync(vscode.Uri.joinPath(project, 'tg.md', file).fsPath, `${process.env.VAULTDRAW_KEEP}/${file}`)
   }
   console.log('VAULTDRAW EXTENSION TEST PASSED')
 }

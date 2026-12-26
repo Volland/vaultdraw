@@ -13,6 +13,7 @@ Cropping to a new file, image compression, deleting image files that no drawing 
 - **Data inside the drawing JSON.** No extra files, but Obsidian expects attachments and the file grows with every picture.
 
 ## How
+- The canvas's image menu only works inside Obsidian, so it is hidden and **Insert picture…** uses a file chooser.
 - The canvas sends the data of a new picture with the patch that adds its element; the file is written before the drawing changes.
 - Folder: `attachmentFolderPath` from the nearest `.obsidian/app.json`, else the drawing's folder.
 - Name: `Pasted Image <date time> <8 characters of the file id>.<ext>`. An existing file is never overwritten.

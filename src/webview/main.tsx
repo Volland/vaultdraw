@@ -13,6 +13,7 @@ import { newImages } from '../links/pictures.ts'
 import { Card } from './card.tsx'
 import { MermaidPanel } from './mermaid.tsx'
 import { toPng, toSvg } from './export.ts'
+import { PICTURES, pictureShapes } from './insert.ts'
 import './main.css'
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void }
@@ -114,6 +115,13 @@ function App() {
     }
     api.current!.setViewport({ target: element, fit: 'none' })
     api.current!.updateScene({ appState: { selectedElementIds: { [id]: true } } as any, captureUpdate: CaptureUpdateAction.NEVER })
+  }
+
+  async function insertPictures(input: HTMLInputElement) {
+    const { shapes, files } = await pictureShapes([...input.files ?? []])
+    // Choosing the same file again should insert it again.
+    input.value = ''
+    insert(shapes, files)
   }
 
   async function exportAs(format: 'png' | 'svg') {
@@ -247,6 +255,7 @@ function App() {
     {mermaid && <MermaidPanel insert={insert} close={() => setMermaid(false)} />}
     <div className="actions">
       {graph.notice && <span className="status">{graph.notice}</span>}
+      <label className="pick">Insert picture…<input type="file" multiple accept={PICTURES} onChange={event => void insertPictures(event.target)} /></label>
       {graph.available && dashboardOf(elements) && <button onClick={() => { flush(); post({ kind: 'refreshDashboard' }) }}>Refresh dashboard</button>}
       {selected && selected.type !== 'arrow' && <button onClick={() => post({ kind: 'linkShape', id: selected.id })}>Link shape…</button>}
       {selected && ['rectangle', 'ellipse', 'diamond'].includes(selected.type) && cardable(selected.link) &&

@@ -33,7 +33,7 @@ It serves [[requirements#Cards]]. Arrow ends move with the card's sides, because
 
 The webview sends a new picture's data with the patch that adds it, and draws exports; the editor writes both kinds of file.
 
-It serves [[requirements#Images]] and [[requirements#Export]]. `links/pictures` is the browser side and `links/attachments` the Node side, because the webview is bundled without Node. A picture can arrive after its patch window closed, so a change with unsaved picture data counts as a user change.
+It serves [[requirements#Images]] and [[requirements#Export]]. `links/pictures` is the browser side and `links/attachments` the Node side, because the webview is bundled without Node. A picture can arrive after its patch window closed, so a change with unsaved picture data counts as a user change. The canvas's image menu calls into an Obsidian host, so it is hidden and Vaultdraw has its own picture chooser.
 
 ## Website
 
