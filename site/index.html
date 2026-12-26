@@ -91,6 +91,18 @@
   <tr><th>Appears in drawings</th><td>which drawings link to the file you have open</td></tr>
 </table>
 
+<h3>6. Dashboards that refresh</h3>
+<p>Run <b>Vaultdraw: New Dashboard</b> and pick a question, such as why each decision exists, which code stands behind each requirement, or what surrounds the open file. You can also write your own openCypher query. Vaultdraw draws the answer as linked boxes and labelled arrows.</p>
+<figure class="dialog"><img src="dashboard.webp" alt="A generated drawing with code symbols on the left, requirements on the right and arrows labelled implements" loading="lazy"><figcaption>Vaultdraw's own requirements and the code behind them, drawn from a query.</figcaption></figure>
+<p><b>Refresh dashboard</b> runs the query again when you ask:</p>
+<ul>
+  <li>Your box positions and hand-drawn additions stay.</li>
+  <li>New nodes appear below; vanished ones turn dashed.</li>
+  <li>What you deleted stays deleted, and deleting a generated arrow never edits your notes.</li>
+  <li>One undo takes the whole refresh back.</li>
+</ul>
+<p>Dashboards need <code>tg</code>, and a query returning more than 50 nodes is refused.</p>
+
 <h2>Start</h2>
 <pre><code>code --install-extension pavlyshyn.vaultdraw
 npm install -g @typedgraph/cli    # optional: typed edges and drift</code></pre>

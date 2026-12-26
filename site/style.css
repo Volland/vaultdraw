@@ -32,4 +32,4 @@ svg .small{font-size:12.5px;fill:var(--soft)}
 svg .box{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 svg .blue{stroke:var(--blue)}
 svg .violet{stroke:var(--violet)}
-figure.dialog{max-width:480px}
+figure.dialog{max-width:520px}
