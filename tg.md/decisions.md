@@ -1,0 +1,186 @@
+---
+type: Decision
+---
+# Decisions
+
+Choices made for Vaultdraw, with their reasons and the alternatives rejected.
+
+## Graph features target the tg.md folder first
+
+Drift badges and typed edges work first for drawings in a repo's `tg.md/` folder. Plain editing and note links work in any folder.
+
+The graph features need code and git history next to the drawing.
+
+<option id="tg-folder" outcome="chosen">
+
+Drawings live in the repo's `tg.md/` folder.
+
+</option>
+
+<option id="vault-first" outcome="deferred">
+
+Drawings live in an Obsidian vault with the code elsewhere. It needs a way to find the repo.
+
+</option>
+
+<option id="both-at-once" outcome="rejected">
+
+Support both from the start. It doubles link resolution before either is proven.
+
+</option>
+
+<consequence kind="risk">
+
+In `tg` 0.45.0 a drawing in the docs folder fails `tg check`, and edge syntax typed as drawing text becomes a real edge.
+
+</consequence>
+
+## Typed Graph reads a drawing as one node
+
+A drawing in `tg.md/` is one graph node. Its links are checked, but its contents never create edges. Typed Graph does this from 0.46.0.
+
+- motivated_by:: [[decisions#Graph features target the tg.md folder first]]
+
+A file with `excalidraw-plugin` in its frontmatter is a drawing. It is exempt from section-structure rules and may be typed `Drawing`. Drawings may later serve as dashboards and graph views of the docs.
+
+<option id="drawing-aware" outcome="chosen">
+
+Typed Graph recognizes drawings as above.
+
+</option>
+
+<option id="ignore-drawings" outcome="rejected">
+
+Typed Graph skips drawings entirely, so broken shape links go unnoticed and drawings cannot be queried.
+
+</option>
+
+<option id="outside-folder" outcome="rejected">
+
+Keep drawings outside `tg.md/`. It reverses the folder choice.
+
+</option>
+
+## Dashboards are refreshable drawings in phase 2
+
+A dashboard drawing remembers its query, and a manual refresh adds new nodes and marks vanished ones while keeping hand layout. Phase 1 scope is unchanged.
+
+- motivated_by:: [[decisions#Typed Graph reads a drawing as one node]]
+
+Phase 1 only has to preserve `customData`, where the query would live.
+
+<option id="refreshable" outcome="chosen">
+
+Refresh on request and keep positions and hand-drawn additions.
+
+</option>
+
+<option id="snapshot" outcome="rejected">
+
+Place query results once. New nodes never appear.
+
+</option>
+
+<option id="generated" outcome="rejected">
+
+Rebuild the canvas on every open. It loses layout and changes the file on open.
+
+</option>
+
+## tg link writes code comments
+
+Arrows from code symbols are promoted in one click: `tg link` is extended to write `@tg:` comments, so all graph writes stay in Typed Graph. Typed Graph does this from 0.46.0.
+
+`implements` starts at code, so without this the most natural arrow could not be promoted. The work covers comment syntax per language and placement above the declaration, and it comes before code arrows can be promoted in phase 1.
+
+<option id="extend-tg-link" outcome="chosen">
+
+Extend `tg link` to take a code symbol as the source.
+
+</option>
+
+<option id="copy-comment" outcome="rejected">
+
+Show the comment for the user to paste.
+
+</option>
+
+<option id="docs-only" outcome="rejected">
+
+Promote only arrows that start at a `tg.md/` section.
+
+</option>
+
+## tg unlink removes edges in phase 1
+
+Typed Graph gains `tg unlink`, which removes a typed edge from a doc section or an `@tg:` comment with the same preview and `--base` check as `tg link`. It ships in 0.46.0.
+
+- motivated_by:: [[decisions#tg link writes code comments]]
+
+Deleting a promoted arrow asks whether to remove the edge too, and defaults to removing only the drawing. Moving an arrow previews the removal and the addition together.
+
+<option id="add-unlink" outcome="chosen">
+
+Add `tg unlink` and use it from Vaultdraw.
+
+</option>
+
+<option id="hand-delete" outcome="rejected">
+
+Open the file and let the user delete the line. The drawing and graph disagree until they do.
+
+</option>
+
+## Undo reverts the arrow and its edge together
+
+Ctrl+Z after a promotion returns the arrow to ink and removes the edge, and redo restores both. Only the one edge line changes, never the rest of the file.
+
+- motivated_by:: [[decisions#tg unlink removes edges in phase 1]]
+
+If the edge line can no longer be matched, or its file has unsaved edits, Vaultdraw leaves the file alone and says so. Closing a drawing without saving keeps the edge, and promoting the arrow again reconnects it.
+
+<option id="revert-both" outcome="chosen">
+
+One undo covers the drawing and the edge.
+
+</option>
+
+<option id="drawing-only" outcome="rejected">
+
+Undo only the drawing and offer to remove the edge.
+
+</option>
+
+## Negated edges and relation lists in phase 1
+
+Negated edges stay out of phase 1. A project with no ontology is offered the relations it already uses, then free text.
+
+Typed Graph has not settled how a negated edge is written.
+
+## Use the Excalidraw fork Obsidian uses
+
+The editor is built on `@zsviczian/excalidraw` (MIT), because the standard package has no trace of the arrow attachment form Obsidian writes.
+
+- motivated_by:: [[constraints#Obsidian rewrites drawings when it saves]]
+
+It is a published MIT package, not code from the AGPL plugin.
+
+<option id="fork" outcome="chosen">
+
+The fork, at 0.18.156.
+
+</option>
+
+<option id="upstream" outcome="rejected">
+
+`@excalidraw/excalidraw` 0.18.1, which risks detaching arrows.
+
+</option>
+
+## Reuse the Vsidian format code
+
+Parsing and patching `.excalidraw.md` comes from vsidian-excalidraw (MIT), with its notice kept and Obsidian's line wrapping added.
+
+- motivated_by:: [[constraints#Obsidian rewrites drawings when it saves]]
+
+It imports nothing from Vsidian and writes back only what changed.

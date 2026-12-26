@@ -1,0 +1,100 @@
+{
+  "name": "vaultdraw",
+  "displayName": "Vaultdraw",
+  "description": "Edit Obsidian Excalidraw drawings and connect them to Typed Graph",
+  "version": "0.1.0",
+  "publisher": "pavlyshyn",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "main": "./dist/extension.cjs",
+  "categories": [
+    "Visualization"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Drawing works; Typed Graph commands are not run.",
+      "restrictedConfigurations": [
+        "vaultdraw.tgPath"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "vaultdraw.drawing",
+        "displayName": "Vaultdraw",
+        "selector": [
+          {
+            "filenamePattern": "*.excalidraw.md"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "vaultdraw.anyDrawing",
+        "displayName": "Vaultdraw",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "vaultdraw.openAsDrawing",
+        "title": "Open as Drawing",
+        "category": "Vaultdraw"
+      },
+      {
+        "command": "vaultdraw.openAsMarkdown",
+        "title": "Open as Markdown",
+        "category": "Vaultdraw"
+      },
+      {
+        "command": "vaultdraw.newDrawing",
+        "title": "New Drawing",
+        "category": "Vaultdraw"
+      }
+    ],
+    "configuration": {
+      "title": "Vaultdraw",
+      "properties": {
+        "vaultdraw.tgPath": {
+          "type": "string",
+          "default": "tg",
+          "scope": "machine",
+          "description": "Path to the tg command."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "test:vscode": "npm run build && test/vscode/test.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "1.85",
+    "@zsviczian/excalidraw": "^0.18.156",
+    "esbuild": "^0.28.2",
+    "lz-string": "^1.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
+  }
+}

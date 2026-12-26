@@ -1,0 +1,30 @@
+{
+  "roles": {
+    "reviewer": {
+      "purpose": "Review a change against the constraints and the requirements it is meant to meet",
+      "select": [
+        "MATCH (c:Constraint) RETURN c",
+        "MATCH (:Constraint)-[:constrains]->(x) RETURN x",
+        "MATCH (r:Requirement) WHERE r.status IN ['pending', 'draft'] RETURN r"
+      ],
+      "budget": 12000
+    },
+    "security": {
+      "purpose": "Check a change against the rules nobody here can change, what they bind, and what the system must not do",
+      "select": [
+        "MATCH (c:Constraint) RETURN c",
+        "MATCH (:Constraint)-[:constrains]->(x) RETURN x",
+        "MATCH (r:Requirement) WHERE r.text CONTAINS 'SHALL NOT' OR r.text CONTAINS 'MUST NOT' RETURN r"
+      ],
+      "budget": 12000
+    },
+    "qa": {
+      "purpose": "Test the behavior of the system against its requirements and their scenarios",
+      "select": [
+        "MATCH (r:Requirement) RETURN r",
+        "MATCH (s:Scenario) RETURN s"
+      ],
+      "budget": 20000
+    }
+  }
+}

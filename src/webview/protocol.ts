@@ -1,0 +1,30 @@
+import type { DrawingPatch, Scene } from '../format/format.ts'
+import type { Badge, EdgeRef } from '../graph/model.ts'
+
+export const VERSION = 1
+
+export type ToWebview =
+  | { kind: 'load'; revision: number; scene: Scene; files: { id: string; dataURL: string; mimeType: string }[] }
+  | { kind: 'broken'; reason: string }
+  | { kind: 'graph'; available: boolean; badges: Badge[]; notice?: string }
+  | { kind: 'setLink'; id: string; link: string }
+  | { kind: 'setRef'; id: string; ref: EdgeRef | null }
+
+export type FromWebview =
+  | { kind: 'ready' }
+  | { kind: 'patch'; revision: number; patch: DrawingPatch }
+  | { kind: 'open'; link: string }
+  | { kind: 'linkShape' | 'promote' | 'repair'; id: string }
+  | { kind: 'undo' | 'redo' | 'save' }
+
+export function isFromWebview(message: unknown): message is FromWebview & { v: number } {
+  const m = message as Record<string, unknown> | null
+  if (!m || m.v !== VERSION) return false
+  switch (m.kind) {
+    case 'ready': case 'undo': case 'redo': case 'save': return true
+    case 'open': return typeof m.link === 'string'
+    case 'linkShape': case 'promote': case 'repair': return typeof m.id === 'string'
+    case 'patch': return typeof m.revision === 'number' && Array.isArray((m.patch as { elements?: unknown })?.elements)
+    default: return false
+  }
+}

@@ -1,0 +1,64 @@
+import { sameTarget } from '../links/links.ts'
+
+export type Shape = {
+  id: string; type: string; link?: string | null; isDeleted?: boolean; customData?: object
+  startBinding?: { elementId: string } | null; endBinding?: { elementId: string } | null
+}
+export type EdgeRef = { source: string; type: string; target: string }
+export type Edge = EdgeRef
+export type Finding = { source?: string; target?: string; file?: string; link?: string; message: string }
+export type EdgeType = { type: string; from: string[]; to: string[] }
+export type Badge = { id: string; kind: 'finding' | 'missing-edge' | 'moved'; message: string }
+
+export const refOf = (element: Shape): EdgeRef | undefined => {
+  const data = element.customData as { vaultdraw?: { v?: number; edge?: EdgeRef } } | undefined
+  const edge = data?.vaultdraw?.v === 1 ? data.vaultdraw.edge : undefined
+  return edge && [edge.source, edge.type, edge.target].every(v => typeof v === 'string') ? edge : undefined
+}
+
+const live = (elements: readonly Shape[]) => elements.filter(element => !element.isDeleted)
+
+export const edgeRefs = (elements: readonly Shape[]): EdgeRef[] => live(elements).flatMap(element => refOf(element) ?? [])
+
+const key = (ref: EdgeRef) => JSON.stringify([ref.source, ref.type, ref.target])
+
+export function diffRefs(before: readonly Shape[], after: readonly Shape[]) {
+  const old = edgeRefs(before), next = edgeRefs(after)
+  const without = (list: EdgeRef[], other: EdgeRef[]) => list.filter(ref => !other.some(o => key(o) === key(ref)))
+  return { removed: without(old, next), added: without(next, old) }
+}
+
+export function arrowEnds(elements: readonly Shape[], arrowId: string) {
+  const byId = new Map(live(elements).map(element => [element.id, element]))
+  const arrow = byId.get(arrowId)
+  if (arrow?.type !== 'arrow') return
+  const source = byId.get(arrow.startBinding?.elementId ?? '')?.link
+  const target = byId.get(arrow.endBinding?.elementId ?? '')?.link
+  return source && target ? { source, target } : undefined
+}
+
+export function allowedRelations(edgeTypes: readonly EdgeType[], from: string[], to: string[]): string[] {
+  const fits = (allowed: string[], have: string[]) => allowed.includes('any') || have.some(type => allowed.includes(type))
+  return edgeTypes.filter(edge => fits(edge.from, from) && fits(edge.to, to)).map(edge => edge.type)
+}
+
+// @tg: implements:: [[requirements#Drift badges]]
+export function badges(elements: readonly Shape[], findings: readonly Finding[], edges: readonly Edge[]): Badge[] {
+  const out: Badge[] = []
+  for (const element of live(elements)) {
+    if (element.link) {
+      const messages = findings.filter(finding => (finding.link && `[[${finding.link}]]` === element.link)
+        || [finding.source, finding.target].some(id => id && sameTarget(element.link!, id))).map(f => f.message)
+      if (messages.length) out.push({ id: element.id, kind: 'finding', message: messages.join('\n') })
+    }
+    const ref = refOf(element)
+    if (!ref) continue
+    const ends = arrowEnds(elements, element.id)
+    if (!ends || ends.source !== ref.source || ends.target !== ref.target) {
+      out.push({ id: element.id, kind: 'moved', message: `This arrow no longer joins ${ref.source} and ${ref.target}.` })
+    } else if (!edges.some(edge => edge.type === ref.type && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target))) {
+      out.push({ id: element.id, kind: 'missing-edge', message: `The edge "${ref.type}" is no longer written in ${ref.source}.` })
+    }
+  }
+  return out
+}

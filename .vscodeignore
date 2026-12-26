@@ -1,0 +1,7 @@
+**
+!dist/**
+!package.json
+!README.md
+!LICENSE
+!src/format/LICENSE.vsidian-excalidraw
+!src/webview/LICENSE.excalidraw
