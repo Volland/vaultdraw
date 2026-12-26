@@ -4,7 +4,7 @@ export type Shape = {
   id: string; type: string; link?: string | null; isDeleted?: boolean; customData?: object
   startBinding?: { elementId: string } | null; endBinding?: { elementId: string } | null
 }
-export type EdgeRef = { source: string; type: string; target: string }
+export type EdgeRef = { source: string; type: string; target: string; negative?: boolean }
 export type Edge = EdgeRef
 export type Finding = { source?: string; target?: string; file?: string; link?: string; message: string }
 /** `null` is how `tg` says that an end takes any type. */
@@ -17,6 +17,13 @@ export const refOf = (element: Shape): EdgeRef | undefined => {
   return edge && [edge.source, edge.type, edge.target].every(v => typeof v === 'string') ? edge : undefined
 }
 
+/** The relation as it is written: a negated one starts with a minus. */
+export const label = (ref: EdgeRef) => (ref.negative ? '-' : '') + ref.type
+
+/** Whether a drawing's reference and a written edge are the same edge, sign included. */
+export const sameEdge = (ref: EdgeRef, edge: Edge) => edge.type === ref.type && Boolean(edge.negative) === Boolean(ref.negative)
+  && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target)
+
 const live = (elements: readonly Shape[]) => elements.filter(element => !element.isDeleted)
 
 const marks = (element: Shape) => (element.customData as { vaultdraw?: { shows?: string; gone?: boolean } } | undefined)?.vaultdraw
@@ -24,7 +31,7 @@ const marks = (element: Shape) => (element.customData as { vaultdraw?: { shows?:
 /** Promoted arrows only: an arrow a dashboard generated may be deleted without touching the source. */
 export const edgeRefs = (elements: readonly Shape[]): EdgeRef[] => live(elements).flatMap(element => marks(element)?.shows ? [] : refOf(element) ?? [])
 
-const key = (ref: EdgeRef) => JSON.stringify([ref.source, ref.type, ref.target])
+const key = (ref: EdgeRef) => JSON.stringify([ref.source, label(ref), ref.target])
 
 export function diffRefs(before: readonly Shape[], after: readonly Shape[]) {
   const old = edgeRefs(before), next = edgeRefs(after)
@@ -61,8 +68,8 @@ export function badges(elements: readonly Shape[], findings: readonly Finding[],
     const ends = arrowEnds(elements, element.id)
     if (!ends || ends.source !== ref.source || ends.target !== ref.target) {
       out.push({ id: element.id, kind: 'moved', message: `This arrow no longer joins ${ref.source} and ${ref.target}.` })
-    } else if (!edges.some(edge => edge.type === ref.type && sameTarget(ref.source, edge.source) && sameTarget(ref.target, edge.target))) {
-      out.push({ id: element.id, kind: 'missing-edge', message: `The edge "${ref.type}" is no longer written in ${ref.source}.` })
+    } else if (!edges.some(edge => sameEdge(ref, edge))) {
+      out.push({ id: element.id, kind: 'missing-edge', message: `The edge "${label(ref)}" is no longer written in ${ref.source}.` })
     }
   }
   return out

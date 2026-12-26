@@ -45,10 +45,10 @@ export class TgCliProvider implements GraphProvider {
 
   async edges(): Promise<Edge[]> {
     type Node = { path?: string; symbol?: string }
-    const { rows } = await this.json<{ rows: [Node, string, Node][] }>(['cypher', '--code', 'annotated',
-      'MATCH (a)-[r]->(b) WHERE NOT type(r) IN ["contains", "references"] RETURN properties(a), type(r), properties(b)', '--json=compact'])
+    const { rows } = await this.json<{ rows: [Node, string, Node, number?][] }>(['cypher', '--code', 'annotated',
+      'MATCH (a)-[r]->(b) WHERE NOT type(r) IN ["contains", "references"] RETURN properties(a), type(r), properties(b), r.sign', '--json=compact'])
     const id = (node: Node) => node.symbol ? `${node.path}#${node.symbol}` : node.path ?? ''
-    return rows.map(([source, type, target]) => ({ source: id(source), type, target: id(target) }))
+    return rows.map(([source, type, target, sign]) => ({ source: id(source), type, target: id(target), ...(sign === -1 ? { negative: true } : {}) }))
   }
 
   /** Runs a read-only query for a dashboard. */
@@ -80,18 +80,18 @@ export class TgCliProvider implements GraphProvider {
     return text
   }
 
-  private edit(command: 'link' | 'unlink', source: string, type: string, target: string, base?: string): Promise<LinkPreview> {
-    const args = [command, this.value(source), this.value(type), this.value(target), '--json=compact']
+  private edit(command: 'link' | 'unlink', source: string, type: string, target: string, base?: string, negative?: boolean): Promise<LinkPreview> {
+    const args = [command, this.value(source), this.value(type), this.value(target), '--json=compact', ...(negative ? ['--negative'] : [])]
     return this.json(base ? [...args, '--write', '--base', this.value(base)] : args)
   }
 
   /** A preview without base; with the preview's base it writes. */
-  async link(source: string, type: string, target: string, base?: string): Promise<LinkPreview> {
-    return this.edit('link', source, type, target, base)
+  async link(source: string, type: string, target: string, base?: string, negative?: boolean): Promise<LinkPreview> {
+    return this.edit('link', source, type, target, base, negative)
   }
 
   /** Only in `tg` 0.46.0 or later; ask `supports('unlink')` first. */
-  async unlink(source: string, type: string, target: string, base?: string): Promise<LinkPreview> {
-    return this.edit('unlink', source, type, target, base)
+  async unlink(source: string, type: string, target: string, base?: string, negative?: boolean): Promise<LinkPreview> {
+    return this.edit('unlink', source, type, target, base, negative)
   }
 }

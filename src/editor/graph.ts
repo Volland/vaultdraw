@@ -1,7 +1,7 @@
 import * as vscode from 'vscode'
 import { join, relative } from 'node:path'
 import { TgCliProvider, type LinkPreview } from '../graph/provider.ts'
-import { allowedRelations, type EdgeRef } from '../graph/model.ts'
+import { allowedRelations, label, type EdgeRef } from '../graph/model.ts'
 import { parseLink, sameTarget } from '../links/links.ts'
 import { resolveFile } from './links.ts'
 
@@ -23,14 +23,23 @@ async function typesOf(link: string, id: string, { graph }: Project): Promise<st
   return parseLink(link)?.kind === 'code' ? ['CodeSymbol', 'CodeFile'] : graph.types(id)
 }
 
-export async function pickRelation(source: string, target: string, from: string, to: string, project: Project) {
+export async function pickRelation(source: string, target: string, from: string, to: string, project: Project): Promise<Pick<EdgeRef, 'type' | 'negative'> | undefined> {
   const ontology = await project.graph.edgeTypes().catch(() => [])
   const fitting = allowedRelations(ontology, await typesOf(source, from, project), await typesOf(target, to, project))
   const used = ontology.length ? [] : [...new Set((await project.graph.edges()).map(edge => edge.type))]
   const free = '$(edit) Type a relation…'
-  const choice = await vscode.window.showQuickPick(ontology.length ? fitting : [...used, free],
-    { title: `Relation: ${source} → ${target}`, placeHolder: ontology.length && !fitting.length ? 'No relation in your ontology fits these two ends' : undefined })
-  return choice === free ? vscode.window.showInputBox({ title: 'Relation name', validateInput: v => /^[a-z_]*$/.test(v) ? undefined : 'Use a-z and _' }) : choice
+  const offered = ontology.length ? fitting : [...new Set(used)]
+  const choose = async (negative: boolean) => {
+    const negate = '$(remove) Negate a relation…'
+    const choice = await vscode.window.showQuickPick([...offered, ...(ontology.length ? [] : [free]), ...(!negative && (offered.length || !ontology.length) ? [negate] : [])], {
+      title: `${negative ? 'Negated relation' : 'Relation'}: ${source} → ${target}`,
+      placeHolder: ontology.length && !fitting.length ? 'No relation in your ontology fits these two ends' : undefined,
+    })
+    if (choice === negate) return choose(true)
+    const type = choice === free ? await vscode.window.showInputBox({ title: 'Relation name', validateInput: v => /^[a-z_]*$/.test(v) ? undefined : 'Use a-z and _' }) : choice
+    return type ? { type, ...(negative ? { negative: true } : {}) } : undefined
+  }
+  return choose(false)
 }
 
 const dirtyFile = (root: string, preview: LinkPreview) => preview.files.find(file =>
@@ -49,7 +58,7 @@ export async function changeEdge(op: 'link' | 'unlink', ref: EdgeRef, project: P
     return false
   }
   const fromCode = parseLink(ref.source)?.kind === 'code'
-  const line = `${fromCode ? '// @tg: ' : '- '}${ref.type}:: ${ref.target}`
+  const line = `${fromCode ? '// @tg: ' : '- '}${label(ref)}:: ${ref.target}`
   const manual = async (reason: string) => {
     const action = await vscode.window.showWarningMessage(`${reason} The line is: ${line}`, 'Copy line', 'Open source')
     if (action === 'Copy line') await vscode.env.clipboard.writeText(line)
@@ -59,7 +68,7 @@ export async function changeEdge(op: 'link' | 'unlink', ref: EdgeRef, project: P
   if (op === 'unlink' && !await graph.supports('unlink')) return manual('This version of tg cannot remove edges.')
   let preview: LinkPreview
   try {
-    preview = await graph[op](from, ref.type, to)
+    preview = await graph[op](from, ref.type, to, undefined, ref.negative)
   } catch (error) {
     return manual(`tg refused: ${(error as Error).message}.${fromCode && op === 'link' ? ' Writing code comments needs a newer tg.' : ''}`)
   }
@@ -73,7 +82,7 @@ export async function changeEdge(op: 'link' | 'unlink', ref: EdgeRef, project: P
     if (await vscode.window.showInformationMessage(`${action}?`, { modal: true, detail }, action) !== action) return false
   }
   try {
-    await graph[op](from, ref.type, to, preview.files[0]!.base)
+    await graph[op](from, ref.type, to, preview.files[0]!.base, ref.negative)
   } catch (error) {
     return manual(`tg did not write: ${(error as Error).message}.`)
   }

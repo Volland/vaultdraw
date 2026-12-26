@@ -65,3 +65,21 @@ test('write an edge from code and remove it again', { skip: !newer }, async () =
   await tg.unlink(source, 'implements', to!.id, removal.files[0]!.base)
   assert.equal(readFileSync(join(root, 'src/server.ts'), 'utf8'), code)
 })
+
+// @tg: verifies:: [[requirements#Negated edges]] {level: integration}
+test('write a negated edge, read its sign back and remove it', { skip: !newer }, async () => {
+  const { root, tg } = project()
+  const [from] = await tg.locate('dec#Short tokens'), [to] = await tg.locate('dec#Other one')
+  const before = readFileSync(join(root, 'tg.md/dec.md'), 'utf8')
+
+  const preview = await tg.link(from!.id, 'contradicts', to!.id, undefined, true)
+  await tg.link(from!.id, 'contradicts', to!.id, preview.files[0]!.base, true)
+  assert.match(readFileSync(join(root, 'tg.md/dec.md'), 'utf8'), /- -contradicts:: /)
+  assert.ok((await tg.edges()).some(e => e.type === 'contradicts' && e.negative))
+  const drawn = await tg.query('MATCH (a)-[r:contradicts]->(b) RETURN a, r, b')
+  assert.deepEqual(drawn.edges.map(e => e.negative), [true])
+
+  const removal = await tg.unlink(from!.id, 'contradicts', to!.id, undefined, true)
+  await tg.unlink(from!.id, 'contradicts', to!.id, removal.files[0]!.base, true)
+  assert.equal(readFileSync(join(root, 'tg.md/dec.md'), 'utf8').trim(), before.trim())
+})

@@ -1,10 +1,11 @@
 // A dashboard is a drawing generated from a query and refreshed in place. Nothing here imports VS Code.
 import { randomUUID } from 'node:crypto'
 import { writeDrawing, type DrawingPatch, type Element } from '../format/format.ts'
-import { dashboardOf, refOf } from './model.ts'
+import { dashboardOf, label, refOf } from './model.ts'
+import { NEGATIVE } from './style.ts'
 
 export type Node = { id: string; title: string }
-export type Relation = { source: string; type: string; target: string }
+export type Relation = { source: string; type: string; target: string; negative?: boolean }
 export type Result = { nodes: Node[]; edges: Relation[] }
 
 export const LIMIT = 50
@@ -28,20 +29,26 @@ export function parseResult(json: { rows: unknown[] }): Result {
     if (Array.isArray(value)) return value.forEach(walk)
     if (!value || typeof value !== 'object') return
     if (value._type === 'node') nodes.set(value.id, { id: value.id, title: String(value.properties?.title ?? value.id) })
-    else if (value._type === 'relationship') edges.set(edgeKey(value), { source: value.source, type: value.type, target: value.target })
+    else if (value._type === 'relationship') {
+      const edge = { source: value.source, type: value.type, target: value.target, ...(value.sign === -1 ? { negative: true } : {}) }
+      edges.set(edgeKey(edge), edge)
+    }
     else Object.values(value).forEach(walk)
   }
   walk(json.rows)
   return { nodes: [...nodes.values()], edges: [...edges.values()] }
 }
 
-const edgeKey = (edge: Relation) => JSON.stringify([edge.source, edge.type, edge.target])
+// A negated edge is told apart by its minus, so keys written before signs were read still match.
+const edgeKey = (edge: Relation) => JSON.stringify([edge.source, label(edge), edge.target])
+/** A relation's key names its sign. */
+const negatedKey = (key: string) => key.startsWith('[') && String(JSON.parse(key)[1]).startsWith('-')
 const vaultdraw = (element: Element) => (element.customData as { vaultdraw?: any } | undefined)?.vaultdraw
 
 /** A link naming a tg id in full, unless the id holds what a link cannot. */
 const linkOf = (id: string) => /[[\]|\r\n]/.test(id) ? null : `[[${id}]]`
 
-function label(node: Node): string {
+function nodeLabel(node: Node): string {
   const [file = '', ...symbol] = node.id.split('#')
   if (/\.[a-z]+$/i.test(file) && !file.endsWith('.md')) return symbol.join('.') || file.split('/').at(-1)!
   return node.title
@@ -130,7 +137,7 @@ export function refreshPatch(elements: readonly Element[], query: string, title:
     if (gone === Boolean(data.gone)) continue
     const { gone: _gone, ...rest } = data
     put(element.id, {
-      strokeStyle: gone ? 'dashed' : 'solid', opacity: gone ? 45 : 100, version: Number(element.version ?? 1) + 1, versionNonce: random(),
+      strokeStyle: gone || negatedKey(key) ? 'dashed' : 'solid', opacity: gone ? 45 : 100, version: Number(element.version ?? 1) + 1, versionNonce: random(),
       customData: { ...element.customData as object, vaultdraw: gone ? { ...rest, gone: true } : rest },
     })
   }
@@ -142,7 +149,7 @@ export function refreshPatch(elements: readonly Element[], query: string, title:
   columns(fresh, result.edges).forEach((column, x) => {
     let y = top
     for (const node of column) {
-      const text = wrap(label(node))
+      const text = wrap(nodeLabel(node))
       const height = Math.max(70, text.split('\n').length * 20 + 40)
       const at = left + x * (BOX.width + BOX.gapX)
       const boxId = id(), textId = id()
@@ -162,7 +169,7 @@ export function refreshPatch(elements: readonly Element[], query: string, title:
     const from = boxes.get(edge.source), to = boxes.get(edge.target)
     if (!from || !to || from === to || arrows.has(key) || seen.has(key)) continue
     // An arrow the user promoted already shows this edge.
-    if (live.some(e => { const ref = refOf(e); return ref && ref.type === edge.type && ref.source === from.link && ref.target === to.link })) continue
+    if (live.some(e => { const ref = refOf(e); return ref && label(ref) === label(edge) && ref.source === from.link && ref.target === to.link })) continue
     const centre = (e: Element) => Number(e.x) + Number(e.width) / 2
     const [out, into] = centre(from) <= centre(to) ? [1, 0] : [0, 1]
     const x = Number(from.x) + Number(from.width) * out + (out ? 6 : -6)
@@ -171,13 +178,13 @@ export function refreshPatch(elements: readonly Element[], query: string, title:
     const dy = Number(to.y) + Number(to.height) / 2 - y
     const arrowId = id(), textId = id()
     patch.set(arrowId, base('arrow', x, y, Math.abs(dx), Math.abs(dy), {
-      points: [[0, 0], [dx, dy]], lastCommittedPoint: null, startArrowhead: null, endArrowhead: 'arrow', elbowed: false,
+      points: [[0, 0], [dx, dy]], lastCommittedPoint: null, startArrowhead: null, endArrowhead: 'arrow', elbowed: false, ...(edge.negative ? NEGATIVE : {}),
       startBinding: { elementId: from.id, mode: 'orbit', fixedPoint: [out, 0.5001] },
       endBinding: { elementId: to.id, mode: 'orbit', fixedPoint: [into, 0.5001] },
       boundElements: [{ type: 'text', id: textId }],
-      customData: { vaultdraw: { v: 1, shows: key, ...(from.link && to.link ? { edge: { source: from.link, type: edge.type, target: to.link } } : {}) } },
+      customData: { vaultdraw: { v: 1, shows: key, ...(from.link && to.link ? { edge: { source: from.link, type: edge.type, target: to.link, ...(edge.negative ? { negative: true } : {}) } } : {}) } },
     }))
-    patch.set(textId, words(edge.type, x + dx / 2, y + dy / 2, 13, { containerId: arrowId }))
+    patch.set(textId, words(label(edge), x + dx / 2, y + dy / 2, 13, { containerId: arrowId }))
     for (const box of [from, to]) {
       const bound = (patch.get(box.id)?.boundElements ?? box.boundElements ?? []) as object[]
       put(box.id, { boundElements: [...bound, { type: 'arrow', id: arrowId }] })

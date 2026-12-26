@@ -11,11 +11,23 @@ Edit Obsidian Excalidraw drawings in VS Code and connect them to [Typed Graph](h
 
 ## Cards
 
-Select a shape linked to a note or code and choose **Show as card** to read the section or symbol inside it; **Show as box** turns it back. The drawing stores only the link, as an Obsidian embed. Click the middle of a card to scroll it. Cards are larger than boxes, so you may need to move neighbours apart, and their content is not part of an image export.
+Select a shape linked to a note or code and choose **Show as card** to read the section or symbol inside it; **Show as box** turns it back. The drawing stores only the link, as an Obsidian embed. Click the middle of a card to scroll it. Cards are larger than boxes, so you may need to move neighbours apart, and are not scrolled in an export.
 
 ## Mermaid
 
-**Mermaid to Excalidraw** in the toolbar's extra tools opens a panel that turns Mermaid text into ordinary shapes. Diagram types that only convert to a picture are refused. A Mermaid block inside a note card is drawn as a diagram.
+**Mermaid to Excalidraw** in the toolbar's extra tools opens a panel that turns Mermaid text into ordinary shapes. Diagram types that only convert to a picture are inserted as a picture. A Mermaid block inside a note card is drawn as a diagram.
+
+## Pictures
+
+Paste or drop a picture, or choose **Insert picture…**. It is saved as a file in the folder Obsidian's settings name for attachments, or beside the drawing, and embedded by name. Deleting it from the drawing leaves the file.
+
+## Negated edges
+
+In **Make typed edge…**, choose **Negate a relation…** to write `-type::`, a disagreement. The arrow turns red and dashed.
+
+## Export
+
+**Vaultdraw: Export as PNG** or **Export as SVG** writes the whole drawing with the content of its cards. Some desktop vector editors cannot show cards in SVG; use PNG there.
 
 ## The Vaultdraw tab
 
@@ -34,10 +46,12 @@ The tab only reads. A missing heading or code symbol inside an existing file is 
 
 **Refresh dashboard** runs the query again. Your positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted. Deleting a generated arrow never edits your notes. A query returning more than 50 nodes is refused. Needs `tg`.
 
+From a script or CI, `tg dashboard <file> --write` creates or refreshes the same drawing. It needs a Typed Graph release newer than 0.46.0.
+
 ## Current limits
-- Cards and converted Mermaid shapes have not yet been checked in Obsidian.
+- Cards, pasted pictures and converted Mermaid shapes have not yet been checked in Obsidian.
 - Promoting an arrow that starts at code, removing an edge, and keeping a drawing inside `tg.md/` need Typed Graph 0.46.0 or later (`npm install -g @typedgraph/cli`). With an older `tg` you get the line to copy, and `tg check` fails on such a drawing. To use a build from source instead, set `vaultdraw.tgPath` to its `packages/cli/dist/tg.mjs`.
-- Formulas are kept in the file but not rendered, and images cannot be added.
+- Formulas are kept in the file but not rendered.
 - VS Code save settings such as `files.insertFinalNewline` also apply to drawings.
 
 ## Develop

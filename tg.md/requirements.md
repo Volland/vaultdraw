@@ -3,7 +3,7 @@ type: Requirement
 ---
 # Requirements
 
-What phase 1 of Vaultdraw must do.
+What Vaultdraw must do.
 
 ## Safe editing
 
@@ -63,4 +63,29 @@ Mermaid text SHALL be insertable as ordinary shapes, and a Mermaid block in a no
 
 - refines:: [[requirements#Cards]]
 
-A diagram type that only converts to a picture is refused with a message, because pictures cannot be saved yet. A card stores nothing but its link, whatever the note holds.
+A diagram type that only converts to a picture is inserted as a picture. A card stores nothing but its link, whatever the note holds.
+
+## Negated edges
+
+An arrow SHALL be promotable to a negated edge, written `-type::`, and a negated edge SHALL look different from the edge it negates.
+
+- refines:: [[requirements#Typed edges from arrows]]
+
+The arrow is red and dashed. Drift badges, undo, removal and dashboards tell the two signs apart.
+
+## Images
+
+A picture pasted, dropped or inserted SHALL be saved as a file and embedded in the drawing as Obsidian does it.
+
+- depends_on:: [[requirements#Safe editing]] {strength: hard}
+
+PNG, JPEG, GIF, SVG and WebP are kept. An existing file is never overwritten, and undo leaves the picture file in place.
+
+## Export
+
+A drawing SHALL be exportable to PNG and SVG with the content of its cards as they appear on screen.
+
+- depends_on:: [[requirements#Cards]] {strength: soft}
+- depends_on:: [[requirements#Images]] {strength: soft}
+
+An SVG viewer without `foreignObject` support shows cards empty; PNG does not have this limit.

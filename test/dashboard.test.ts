@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { readDrawing, newDrawing, writeDrawing, type Element } from '../src/format/format.ts'
 import { badges, dashboardOf, edgeRefs, refOf } from '../src/graph/model.ts'
 import { apply, around, parseResult, refreshPatch, type Result } from '../src/graph/dashboard.ts'
@@ -111,4 +112,14 @@ test('refuses a result too big to read, and builds a query around a file', () =>
   assert.throws(() => refreshPatch([], 'q', 't', parseResult({ rows: [] })), /nothing/)
   assert.match(around('src/server.ts'), /a\.path STARTS WITH "src\/server\.ts#"/)
   assert.throws(() => around('a"b.md'))
+})
+
+// Typed Graph's `tg dashboard` holds the same code and checks the same file.
+test('draws the shared fixture the way `tg dashboard` does', () => {
+  const fixture = JSON.parse(readFileSync(new URL('fixtures/dashboard-result.json', import.meta.url), 'utf8'))
+  const drawing = apply(newDrawing(), refreshPatch([], 'MATCH q', 'Why', parseResult({ rows: fixture.rows })))
+  const elements = readDrawing(drawing).scene.elements
+    .map(e => [e.type, e.x, e.y, e.width, e.height, e.text ?? null, e.link ?? null, e.strokeStyle, e.strokeColor, (e as any).points ?? null])
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+  assert.deepEqual(elements, fixture.elements)
 })

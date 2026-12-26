@@ -3,17 +3,14 @@ import { convertToExcalidrawElements } from '@zsviczian/excalidraw'
 
 /** Turns Mermaid text into ordinary shapes. The converter is loaded only when first used. */
 // @tg: implements:: [[requirements#Mermaid diagrams]]
-export async function toShapes(source: string): Promise<any[]> {
+export async function toShapes(source: string): Promise<{ shapes: any[]; files: any[] }> {
   const { parseMermaidToExcalidraw } = await import('@excalidraw/mermaid-to-excalidraw')
-  const { elements } = await parseMermaidToExcalidraw(source)
-  // Some diagram types only convert to a picture, which a drawing saved here cannot keep.
-  if (elements.some(element => element.type === 'image')) {
-    throw new Error('This diagram type only converts to a picture, which cannot be saved yet. Put it in a note and show the note as a card.')
-  }
-  return convertToExcalidrawElements(elements as any, { regenerateIds: true }) as any[]
+  // Some diagram types only convert to a picture; its data comes beside the elements.
+  const { elements, files } = await parseMermaidToExcalidraw(source)
+  return { shapes: convertToExcalidrawElements(elements as any, { regenerateIds: true }) as any[], files: Object.values(files ?? {}) }
 }
 
-export function MermaidPanel({ insert, close }: { insert(shapes: any[]): void; close(): void }) {
+export function MermaidPanel({ insert, close }: { insert(shapes: any[], files: any[]): void; close(): void }) {
   const [source, setSource] = useState('flowchart LR\n  A[Start] --> B[End]')
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -21,7 +18,8 @@ export function MermaidPanel({ insert, close }: { insert(shapes: any[]): void; c
     setBusy(true)
     setError(undefined)
     try {
-      insert(await toShapes(source))
+      const { shapes, files } = await toShapes(source)
+      insert(shapes, files)
       close()
     } catch (failed) {
       setError((failed as Error).message)
