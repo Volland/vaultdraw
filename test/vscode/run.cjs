@@ -5,6 +5,12 @@ const vscode = require('vscode')
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
+// Undo and redo go to whatever text box has focus, such as a chat panel that loaded late.
+const history = async command => {
+  await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup')
+  await vscode.commands.executeCommand(command)
+}
+
 exports.run = async () => {
   const root = vscode.workspace.workspaceFolders[0].uri
   const uri = vscode.Uri.joinPath(root, 'a.excalidraw.md')
@@ -39,7 +45,7 @@ exports.run = async () => {
   assert.equal(document.isDirty, true, 'an edit did not dirty the drawing')
   const drawn = text => text.slice(0, text.indexOf('## Drawing'))
   assert.equal(drawn(document.getText()), drawn(before), 'moving a shape touched other sections')
-  await vscode.commands.executeCommand('undo')
+  await history('undo')
   await wait(500)
   assert.equal(document.getText(), before, 'undo did not restore the drawing')
   await editor.send({ kind: 'patch', patch: { elements: [{ id: 'p1boxA', fields: { x: 40 } }] } })
@@ -88,10 +94,10 @@ exports.run = async () => {
   await dashboardEditor.send({ kind: 'refreshDashboard' })
   assert.equal(boxes().length, 3, 'refresh did not add the new node')
   assert.equal(boxes().find(e => e.id === moved).x, 512, 'refresh moved a box the user had placed')
-  await vscode.commands.executeCommand('undo')
+  await history('undo')
   await wait(500)
   assert.equal(boxes().length, 2, 'one undo did not take the refresh back')
-  await vscode.commands.executeCommand('redo')
+  await history('redo')
   await wait(500)
   await dashboardEditor.send({ kind: 'save' })
   assert.equal(boxes().length, 3)
@@ -101,7 +107,7 @@ exports.run = async () => {
   const beforeCard = dashboard.getText()
   await dashboardEditor.send({ kind: 'card', id: moved })
   assert.equal(elements().find(e => e.id === moved).type, 'embeddable')
-  await vscode.commands.executeCommand('undo')
+  await history('undo')
   await wait(500)
   assert.equal(dashboard.getText(), beforeCard, 'one undo did not take the card back')
   const cards = await api.readCards([target.link, '[[tg.md/dec#Nope]]'], project.fsPath, board.fsPath)
@@ -122,11 +128,11 @@ exports.run = async () => {
   assert.ok(name, 'the picture is not listed under Embedded Files')
   assert.equal(fs.readFileSync(vscode.Uri.joinPath(project, 'tg.md', name).fsPath).toString('base64'), png)
   // Undo takes the shape and its embed line back and leaves the file; redo restores both.
-  await vscode.commands.executeCommand('undo')
+  await history('undo')
   await wait(1000)
   assert.ok(!dashboard.getText().includes(name) && !dashboard.getText().includes('picture1'), 'undo left the picture in the drawing')
   assert.ok(fs.existsSync(vscode.Uri.joinPath(project, 'tg.md', name).fsPath))
-  await vscode.commands.executeCommand('redo')
+  await history('redo')
   await wait(1000)
   assert.ok(dashboard.getText().includes(`${fileId}: [[${name}]]`), 'redo did not bring the picture back')
 
