@@ -46,7 +46,7 @@ The tab only reads. A missing heading or code symbol inside an existing file is 
 
 **Refresh dashboard** runs the query again. Your positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted. Deleting a generated arrow never edits your notes. A query returning more than 50 nodes is refused. Needs `tg`.
 
-From a script or CI, `tg dashboard <file> --write` creates or refreshes the same drawing. It needs a Typed Graph release newer than 0.46.0.
+From a script or CI, `tg dashboard <file> --write` creates or refreshes the same drawing. It needs Typed Graph 0.47.0 or later.
 
 ## Current limits
 - Cards, pasted pictures and converted Mermaid shapes have not yet been checked in Obsidian.

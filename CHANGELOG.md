@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-26
 
 - Pictures: paste or drop them, or choose **Insert picture…**; they are saved as files and embedded as Obsidian does it. Mermaid diagrams that convert to a picture can now be inserted.
 - Negated edges: turn an arrow into `-type::`, drawn red and dashed. Dashboards show them too.
 - Export as PNG or SVG, including the content of cards.
-- `tg dashboard` in Typed Graph (not yet released) creates and refreshes dashboards from the command line.
+- With Typed Graph 0.47.0 or later, `tg dashboard` creates and refreshes dashboards from the command line.
 
 ## 0.3.0 — 2026-12-26
 
