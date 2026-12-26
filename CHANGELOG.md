@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-26
+
+- New extension icon, the same as on the website.
+
 ## 0.1.1 — 2026-12-26
 
 - **Make typed edge** no longer fails with "Cannot read properties of null" on an ontology with relations that take any type.

@@ -2,7 +2,7 @@
   "name": "vaultdraw",
   "displayName": "Vaultdraw",
   "description": "Edit Obsidian Excalidraw drawings and connect them to Typed Graph",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "pavlyshyn",
   "license": "MIT",
   "type": "module",
