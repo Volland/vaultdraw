@@ -35,6 +35,7 @@ The tab only reads. A missing heading or code symbol inside an existing file is 
 **Refresh dashboard** runs the query again. Your positions and hand-drawn additions stay, new nodes appear below, vanished ones turn dashed, and what you deleted stays deleted. Deleting a generated arrow never edits your notes. A query returning more than 50 nodes is refused. Needs `tg`.
 
 ## Current limits
+- Cards and converted Mermaid shapes have not yet been checked in Obsidian.
 - Promoting an arrow that starts at code, removing an edge, and keeping a drawing inside `tg.md/` need Typed Graph 0.46.0 or later (`npm install -g @typedgraph/cli`). With an older `tg` you get the line to copy, and `tg check` fails on such a drawing. To use a build from source instead, set `vaultdraw.tgPath` to its `packages/cli/dist/tg.mjs`.
 - Formulas are kept in the file but not rendered, and images cannot be added.
 - VS Code save settings such as `files.insertFinalNewline` also apply to drawings.

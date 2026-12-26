@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-26
 
 - Mermaid: convert Mermaid text into shapes, and draw Mermaid blocks in note cards.
 - Cards: show a linked note section or code symbol inside a shape, stored as an Obsidian embed.
