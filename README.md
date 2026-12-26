@@ -2,6 +2,8 @@
 
 Edit Obsidian Excalidraw drawings in VS Code and connect them to [Typed Graph](https://github.com/Volland/typedgraph).
 
+[How it works](https://volland.github.io/vaultdraw/)
+
 ## Use
 - `*.excalidraw.md` files open as drawings. For other drawing files use **Vaultdraw: Open as Drawing**.
 - Select a shape and choose **Link shape…** to point it at a note, heading or code symbol.

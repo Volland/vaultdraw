@@ -1,0 +1,35 @@
+:root{--bg:#fbfaf7;--fg:#1d2430;--soft:#566074;--card:#fff;--line:#e4e0d8;--blue:#0b72c9;--violet:#5b56d6;--code:#f1eee8}
+@media (prefers-color-scheme:dark){:root{--bg:#10151d;--fg:#e8ebf1;--soft:#a3adbd;--card:#171e29;--line:#2a3444;--blue:#52adff;--violet:#a9a5ff;--code:#1d2532}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{max-width:820px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:12px;padding-top:24px}
+header img{width:40px;height:40px}
+header b{font-size:20px}
+header nav{margin-left:auto;display:flex;gap:16px;font-size:15px}
+a{color:var(--blue)}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.15;margin:56px 0 12px;letter-spacing:-.02em}
+h2{font-size:25px;margin:64px 0 8px}
+h3{font-size:18px;margin:28px 0 4px}
+.lead{font-size:20px;color:var(--soft);margin-top:0}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}
+.buttons a{border:1.5px solid var(--violet);color:var(--violet);border-radius:8px;padding:8px 16px;text-decoration:none;font-weight:600}
+.buttons a:first-child{background:var(--violet);color:var(--bg)}
+pre,code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
+code{background:var(--code);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{background:var(--code);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+pre code{background:none;padding:0;overflow-wrap:normal}
+figure{margin:24px 0}
+figure img,figure svg{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+ol.steps{padding-left:22px}
+ol.steps li{margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top}
+footer{margin-top:72px;padding-bottom:40px;font-size:14px;color:var(--soft)}
+svg text{font:15px "Comic Sans MS","Bradley Hand",system-ui,sans-serif;fill:var(--fg)}
+svg .small{font-size:12.5px;fill:var(--soft)}
+svg .box{fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg .blue{stroke:var(--blue)}
+svg .violet{stroke:var(--violet)}
+figure.dialog{max-width:480px}

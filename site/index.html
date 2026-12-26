@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vaultdraw: how it works</title>
+<meta name="description" content="Edit Obsidian Excalidraw drawings in VS Code and connect them to Typed Graph.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt="">
+  <b>Vaultdraw</b>
+  <nav><a href="#how">How it works</a><a href="https://github.com/Volland/vaultdraw">GitHub</a></nav>
+</header>
+<main>
+<h1>Drawings that stay true to the code</h1>
+<p class="lead">A VS Code extension that edits your Obsidian Excalidraw drawings in place, and lets their shapes and arrows point at real notes, code and decisions.</p>
+<div class="buttons">
+  <a href="https://marketplace.visualstudio.com/items?itemName=pavlyshyn.vaultdraw">VS Code Marketplace</a>
+  <a href="https://open-vsx.org/extension/pavlyshyn/vaultdraw">Open VSX</a>
+  <a href="https://github.com/Volland/vaultdraw">Source (MIT)</a>
+</div>
+<figure>
+  <img src="tab.webp" alt="VS Code with the Vaultdraw tab listing drawings and links, next to a drawing of four linked boxes">
+  <figcaption>The Vaultdraw tab and a drawing whose boxes link to decisions, a requirement and a method.</figcaption>
+</figure>
+
+<h2 id="how">How it works</h2>
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="The drawing file is a VS Code text document. A webview draws it and sends changes back. Vaultdraw asks tg about the graph, and tg reads and writes your notes and code.">
+  <path class="box violet" d="M14 34c60-3 122-2 184 0 2 26 2 52 0 78-62 2-124 2-184 0-2-26-2-52 0-78z"/>
+  <text x="106" y="68" text-anchor="middle">Excalidraw canvas</text><text class="small" x="106" y="90" text-anchor="middle">webview</text>
+  <path class="box blue" d="M288 34c62-3 124-2 186 0 2 26 2 52 0 78-62 2-124 2-186 0-2-26-2-52 0-78z"/>
+  <text x="381" y="68" text-anchor="middle">VS Code document</text><text class="small" x="381" y="90" text-anchor="middle">owns save and undo</text>
+  <path class="box" d="M562 34c60-3 122-2 184 0 2 26 2 52 0 78-62 2-124 2-184 0-2-26-2-52 0-78z"/>
+  <text x="654" y="68" text-anchor="middle">.excalidraw.md</text><text class="small" x="654" y="90" text-anchor="middle">the same file Obsidian opens</text>
+  <path class="box" d="M204 58h74m-9-6 9 6-9 6M278 90h-74m9-6-9 6 9 6"/>
+  <path class="box" d="M480 73h76m-66-6-10 6 10 6m56-12 10 6-10 6"/>
+  <path class="box blue" d="M288 194c62-3 124-2 186 0 2 26 2 52 0 78-62 2-124 2-186 0-2-26-2-52 0-78z"/>
+  <text x="381" y="228" text-anchor="middle">tg (Typed Graph)</text><text class="small" x="381" y="250" text-anchor="middle">optional</text>
+  <path class="box" d="M562 194c60-3 122-2 184 0 2 26 2 52 0 78-62 2-124 2-184 0-2-26-2-52 0-78z"/>
+  <text x="654" y="228" text-anchor="middle">Notes and code</text><text class="small" x="654" y="250" text-anchor="middle">where edges live</text>
+  <path class="box" d="M381 118v70m-6-9 6 9 6-9"/>
+  <path class="box" d="M480 233h76m-66-6-10 6 10 6m56-12 10 6-10 6"/>
+</svg>
+<figcaption>Drawing needs only the top row. Graph features add the bottom one.</figcaption>
+</figure>
+
+<h3>1. Your file stays your file</h3>
+<p>An Obsidian drawing is a Markdown file: frontmatter, your text, the labels and links, then the drawing data, often compressed. Vaultdraw edits it where it is, with no conversion.</p>
+<ul>
+  <li>Opening a drawing writes nothing. A change counts only after you click, type or paste.</li>
+  <li>A change rewrites only the parts it touches. Frontmatter and your own text stay as they were.</li>
+  <li>A file that cannot be parsed with confidence opens read-only.</li>
+  <li>A change made outside VS Code, for example by Obsidian, is loaded and not overwritten.</li>
+</ul>
+
+<h3>2. Shapes link to real things</h3>
+<p>A shape carries an ordinary element link, the kind Obsidian already understands:</p>
+<pre><code>[[auth]]                        a note
+[[auth#Token expiry]]           a heading
+[[src/server.ts#App#listen]]    a method in your code</code></pre>
+<p>Clicking the link opens that place. Links never point outside the project.</p>
+
+<h3>3. An arrow is ink until you promote it</h3>
+<p>Join two linked shapes, select the arrow and choose <b>Make typed edge…</b></p>
+<ol class="steps">
+  <li>Vaultdraw offers the relations your ontology allows between those two ends.</li>
+  <li>It shows the exact line and the file it will go into.</li>
+  <li>Only when you confirm does <code>tg link</code> write it, and it refuses if that file changed since the preview.</li>
+  <li>The arrow remembers which edge it stands for.</li>
+</ol>
+<figure><img src="relations.webp" alt="A list of relations offered for an arrow between a decision and a constraint" loading="lazy"><figcaption>Only the relations that fit both ends.</figcaption></figure>
+<figure class="dialog"><img src="preview.webp" alt="A confirmation showing the comment line that will be added above a method" loading="lazy"><figcaption>The preview before anything is written.</figcaption></figure>
+<p>The edge is written where its source lives, never in the drawing. From a note it is a list line, from code a comment:</p>
+<pre><code>- motivated_by:: [[tg.md/rules#Constraints#Session limit]]
+
+// @<span></span>tg: implements:: [[tg.md/req#Requirements#Listen]]</code></pre>
+<p><b>Undo</b> takes back the arrow and its line together. Deleting a promoted arrow asks about the line, and keeps it unless you say otherwise.</p>
+
+<h3>4. Drift shows up on the drawing</h3>
+<p>When <code>tg drift</code> or <code>tg check</code> reports on a linked node, its shape gets a badge with the reason. An arrow whose line was removed, or that now joins different shapes, is marked too.</p>
+
+<h3>5. One tab for all drawings</h3>
+<table>
+  <tr><th>Drawings</th><td>every <code>*.excalidraw.md</code> file in the workspace</td></tr>
+  <tr><th>Problems</th><td>broken links, drift and missing edges; click one to go to the shape</td></tr>
+  <tr><th>This drawing</th><td>its links and typed edges</td></tr>
+  <tr><th>Appears in drawings</th><td>which drawings link to the file you have open</td></tr>
+</table>
+
+<h2>Start</h2>
+<pre><code>code --install-extension pavlyshyn.vaultdraw
+npm install -g @typedgraph/cli    # optional: typed edges and drift</code></pre>
+<p>Typed edges work in a project with a <code>tg.md/</code> or <code>lat.md/</code> folder, using <a href="https://typedgraph.org">Typed Graph</a> 0.46.0 or later. Vaultdraw does not run <code>tg</code> in a workspace you have not trusted.</p>
+
+<h2>What it does not do yet</h2>
+<ul>
+  <li>Formulas are kept in the file but not rendered, and you cannot add images.</li>
+  <li>Without <code>tg</code>, a missing heading or method inside an existing file goes unnoticed.</li>
+  <li>The tab lists only files named <code>*.excalidraw.md</code>.</li>
+</ul>
+</main>
+<footer>Vaultdraw is MIT licensed. It is not affiliated with Obsidian, Excalidraw or Microsoft.</footer>
+</body>
+</html>
